@@ -756,8 +756,10 @@ public sealed class Beam : RectShape
     // ------------------------------------------------------------------ 出力
 
     /// <summary>H 形鋼の断面（mm）：せい H × 幅 B × ウェブ厚 Tw × フランジ厚 Tf。加工 CSV と 3D 表示で共通。</summary>
-    public (double H, double B, double Tw, double Tf) Section =>
-        WidthClass == BeamWidthClass.W200 ? (200, 200, 8, 12) : (200, 100, 5.5, 8);
+    public (double H, double B, double Tw, double Tf) Section => SectionOf(WidthClass);
+
+    public static (double H, double B, double Tw, double Tf) SectionOf(BeamWidthClass widthClass) =>
+        widthClass == BeamWidthClass.W200 ? (200, 200, 8, 12) : (200, 100, 5.5, 8);
 
     private string CsvSteelName
     {

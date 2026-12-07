@@ -214,6 +214,10 @@ public sealed class Beam3DView : Grid
         if (resetView || first) ResetView(); else UpdateCamera();
     }
 
+    /// <summary>穴の色（選択中を除く）：赤＝位置に問題　水色＝手動　緑＝調整済　黄＝解析。工事全体の 3D 表示と共通。</summary>
+    internal static Color HoleColorOf(SolidHole h) =>
+        h.Problems.Count > 0 ? ProblemColor : h.Manual ? ManualColor : h.Column.IsAdjusted ? AdjustedColor : HoleColor;
+
     private void ApplyMaterials()
     {
         foreach (var (model, h) in _holeModels)
@@ -262,7 +266,7 @@ public sealed class Beam3DView : Grid
     }
 
     /// <summary>a → b を軸とする円柱（両端にフタ付き。板の面では塗った円に見える）。</summary>
-    private static void AddCylinder(MeshGeometry3D m, Point3D a, Point3D b, double radius, int segments)
+    internal static void AddCylinder(MeshGeometry3D m, Point3D a, Point3D b, double radius, int segments)
     {
         var u = b - a;
         u.Normalize();

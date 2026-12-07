@@ -179,8 +179,13 @@ public static class SmokeTest
 
             w.Push(new BeamListPage(project), "梁統計");
             await ShotAsync(w, outDir, "05-beamlist");
-            w.Push(new View3DPage(project), "3D");
+            var page3D = new View3DPage(project);
+            w.Push(page3D, "3D");
             await ShotAsync(w, outDir, "06-3d");
+            // 近寄って H 形鋼の断面（フランジ水平・ウェブ鉛直）を確かめる
+            for (int i = 0; i < 20; i++)
+                page3D.Surface.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, 120) { RoutedEvent = UIElement.MouseWheelEvent });
+            await ShotAsync(w, outDir, "06a-3d-zoom");
             w.Push(new CustomersPage(), "顧客");
             await ShotAsync(w, outDir, "07-customers");
             w.Push(new MaterialsPage(), "基礎データ");

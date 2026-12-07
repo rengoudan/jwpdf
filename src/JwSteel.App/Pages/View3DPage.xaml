@@ -6,6 +6,7 @@
             <Button Content="視点を戻す" Click="Reset_Click"/>
             <CheckBox x:Name="ShowPillars" Content="柱" IsChecked="True" VerticalAlignment="Center" Click="Option_Click"/>
             <CheckBox x:Name="ShowBraces" Content="連結" IsChecked="True" VerticalAlignment="Center" Click="Option_Click"/>
+            <CheckBox x:Name="ShowHoles" Content="穴" IsChecked="True" VerticalAlignment="Center" Click="Option_Click"/>
             <TextBlock x:Name="InfoText" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
         </WrapPanel>
         <Border BorderBrush="{StaticResource Border}" BorderThickness="1" Background="#F0F3F7" x:Name="Surface"
