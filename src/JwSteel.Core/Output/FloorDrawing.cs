@@ -100,14 +100,7 @@ public static class FloorDrawing
 
         if (sheet == FloorSheet.Overview)
         {
-            foreach (var lk in model.LinkParts)
-            {
-                double w = o.LinkPartWidth / 2 / s, h = o.LinkPartHeight / 2 / s;
-                bool vertical = lk.Direction is Side.Left or Side.Right;
-                double dx = vertical ? h : w, dy = vertical ? w : h;
-                d.Rect(lk.Center.X - dx, lk.Center.Y - dy, lk.Center.X + dx, lk.Center.Y + dy, (int)DrawLayer.LinkPart, 1, DrawLayer.LinkPart, lk);
-                d.Text(lk.Center.X - dx, lk.Center.Y + dy + 20 / s, lk.Kind.ToString(), 1.2, 1.5, (int)DrawLayer.LinkPart, 0, DrawLayer.LinkPart);
-            }
+            foreach (var lk in model.LinkParts) AddLinkPart(d, lk, o.LinkPartWidth, o.LinkPartHeight, s);
             foreach (var ah in model.AddedHoles)
             {
                 d.Line(ah.Line1.A, ah.Line1.B, (int)DrawLayer.AddedHole, 1, DrawLayer.AddedHole);
@@ -137,6 +130,42 @@ public static class FloorDrawing
             d.Text(b.TopLeft.X - off, b.TopRight.Y - b.Height / 2, b.Code, 2, 3, 4, 90, DrawLayer.Text, b);
         else
             d.Text(b.TopLeft.X + b.Width / 2, b.TopLeft.Y + off, b.Code, 2, 3, 4, 0, DrawLayer.Text, b);
+    }
+
+    private const int LinkPartColor = 8;
+    /// <summary>金物が梁のフランジ端から外へ出る量（mm）</summary>
+    private const double LinkPartProtrusion = 8;
+    private const double BgStemLength = 90, BgStemWidth = 20;
+
+    /// <summary>
+    /// 金物の記号。梁の芯を挟んで両側に 1 つずつ塗りつぶしの四角を置く（B）。
+    /// BG は四角から敗方の梁へ向かう棒を付ける。
+    /// </summary>
+    private static void AddLinkPart(Drawing d, LinkPart lk, double width, double height, double s)
+    {
+        // n = 金物が付く側（勝方の芯から外向き）、t = 梁の軸方向。Y は上向き
+        var (nx, ny) = lk.Direction switch
+        {
+            Side.Up => (0d, 1d),
+            Side.Down => (0d, -1d),
+            Side.Left => (-1d, 0d),
+            _ => (1d, 0d),
+        };
+        double tx = -ny, ty = nx;
+        double halfBeam = 0;
+        if (lk.ParentBeam is { IsAxisAligned: true } pb)
+            halfBeam = (nx != 0 ? Math.Abs(pb.TopRight.X - pb.TopLeft.X) : Math.Abs(pb.TopLeft.Y - pb.BottomLeft.Y)) / 2;
+        if (halfBeam <= 1e-9) halfBeam = 50 / s;
+
+        double outer = halfBeam + LinkPartProtrusion / s;
+        double inner = Math.Max(outer - height / s, 5 / s);
+        double halfLen = width / 2 / s;
+        Pt P(double n, double t) => new(lk.Center.X + nx * n + tx * t, lk.Center.Y + ny * n + ty * t);
+        void Fill(double n1, double n2, double halfT) =>
+            d.Add(new DrawSolid(P(n1, -halfT), P(n2, -halfT), P(n2, halfT), P(n1, halfT)) { Color = LinkPartColor, Layer = DrawLayer.LinkPart, Tag = lk });
+
+        Fill(inner, outer, halfLen);
+        if (lk.Kind == LinkPartKind.BG) Fill(outer, outer + BgStemLength / s, BgStemWidth / 2 / s);
     }
 
     private static void AddBrace(Drawing d, Brace br)
