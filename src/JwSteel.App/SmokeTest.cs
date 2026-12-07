@@ -136,6 +136,20 @@ public static class SmokeTest
             var col2 = beam.Columns.OrderBy(c => c.FromStart).Last(c => c.Origin != HoleOrigin.Manual);
             beamPage.SetFaces(col2, false, col2.Right, true);
             await ShotAsync(w, outDir, "04-beam-edited");
+            // 3D 表示（取付けの姿勢 → 列を選択 → 加工機の向き）
+            beamPage.View3DToggle.IsChecked = true;
+            beamPage.View3DToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await ShotAsync(w, outDir, "04a-beam-3d");
+            beamPage.Columns.SelectedIndex = 1;
+            var view3D = FindVisual<Controls.Beam3DView>(beamPage)!;
+            view3D.MachineOrientation = true;
+            await ShotAsync(w, outDir, "04b-beam-3d-machine");
+            view3D.MachineOrientation = false;
+            for (int i = 0; i < 16; i++)
+                view3D.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, 120) { RoutedEvent = UIElement.MouseWheelEvent });
+            await ShotAsync(w, outDir, "04c-beam-3d-zoom");
+            beamPage.View3DToggle.IsChecked = false;
+            beamPage.View3DToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             await store.SaveBeamAsync(FloorMapper.ToRecord(beam));
             var again = (await ExportService.LoadModelAsync(project, floor.Id))!.Beams.First(b => b.Id == beam.Id);
             log.Add($"beam {beam.Code}: columns {before} -> {beam.Columns.Count}, reloaded {again.Columns.Count}, adjustments {again.Adjustments.Count}, manual {again.Holes.Count(h => h.Origin == HoleOrigin.Manual)}" +

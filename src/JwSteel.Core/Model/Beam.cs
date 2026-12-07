@@ -755,7 +755,23 @@ public sealed class Beam : RectShape
 
     // ------------------------------------------------------------------ 出力
 
-    private string CsvSteelName => WidthClass == BeamWidthClass.W200 ? "H-200x200x8x12" : "H-200x100x5.5x8";
+    /// <summary>H 形鋼の断面（mm）：せい H × 幅 B × ウェブ厚 Tw × フランジ厚 Tf。加工 CSV と 3D 表示で共通。</summary>
+    public (double H, double B, double Tw, double Tf) Section =>
+        WidthClass == BeamWidthClass.W200 ? (200, 200, 8, 12) : (200, 100, 5.5, 8);
+
+    private string CsvSteelName
+    {
+        get
+        {
+            var (h, b, tw, tf) = Section;
+            return FormattableString.Invariant($"H-{h}x{b}x{tw}x{tf}");
+        }
+    }
+
+    /// <summary>加工 CSV の Y 座（フランジ面）：面の中心が原点。対の 2 穴のうち小さい側。</summary>
+    public double CsvFlangeY => -(_o.HolePitch / 2 + _o.Csv.YAdjust);
+    /// <summary>加工 CSV の Y 座（ウェブ面）：上フランジ外面が原点。対の 2 穴のうち小さい側。</summary>
+    public double CsvWebY => Section.H / 2 - _o.HolePitch / 2 + _o.Csv.YAdjust;
 
     /// <summary>加工 CSV（1 製品分）。number は製品番号。</summary>
     public string ToProcessCsv(int number, string section = "")
@@ -767,8 +783,8 @@ public sealed class Beam : RectShape
         sb.Append($"{number:D4},{Zone},{Code},{section},,, {CsvSteelName}, 0.0, {Length.ToString(CultureInfo.InvariantCulture)}, 1, 0, 0.0, 0.0\r\n");
         sb.Append("0, 0, 0, , 0, 0\r\n");
         // フランジ面は面の中心が原点、ウェブ面は面の端が原点
-        double flangeY = -(_o.HolePitch / 2 + csv.YAdjust);
-        double webY = 100 - _o.HolePitch / 2 + csv.YAdjust;
+        double flangeY = CsvFlangeY;
+        double webY = CsvWebY;
         void Face(string title, Func<HoleColumn, bool> on, double y)
         {
             sb.Append(title).Append("\r\n");

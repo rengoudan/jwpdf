@@ -107,6 +107,7 @@ public partial class BeamPage : UserControl, ICanLeave
         _refreshing = true;
         _drawing = BeamDrawing.Build(_beam);
         if (fit) Canvas.Source = _drawing.Drawing; else Canvas.Replace(_drawing.Drawing);
+        if (Is3D) _view3D!.Show(_beam, fit);
         var rows = new List<ColumnRow>();
         double? prev = null;
         int n = 1;
@@ -133,6 +134,45 @@ public partial class BeamPage : UserControl, ICanLeave
         SaveButton.IsEnabled = _dirty;
         _refreshing = false;
         Canvas.InvalidateVisual();
+        if (Is3D) _view3D!.Selected = Selected?.Column;
+    }
+
+    // ------------------------------------------------------------------ 3D 表示
+
+    // 3D は初めて「3D 表示」を選んだときに作る。2D 図と同じ梁（未保存の調整を含む）をそのまま立体にする
+    private Beam3DView? _view3D;
+    private bool Is3D => _view3D != null && View3DToggle.IsChecked == true;
+
+    private void View3D_Click(object sender, RoutedEventArgs e)
+    {
+        bool show = View3DToggle.IsChecked == true;
+        if (show && _view3D == null)
+        {
+            _view3D = new Beam3DView();
+            _view3D.ColumnPicked += column =>
+            {
+                var row = (Columns.ItemsSource as List<ColumnRow>)?.FirstOrDefault(r => ReferenceEquals(r.Column, column));
+                if (row == null) return;
+                Columns.SelectedItem = row;
+                Columns.ScrollIntoView(row);
+            };
+            _view3D.PreviewKeyDown += Canvas_KeyDown; // ←→ で移動・Delete で削除は 2D 図と同じ
+            ViewHost.Children.Insert(ViewHost.Children.IndexOf(Canvas) + 1, _view3D);
+        }
+        if (_view3D != null)
+        {
+            _view3D.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (show)
+            {
+                _view3D.Show(_beam, false);
+                _view3D.Selected = Selected?.Column;
+                _view3D.Focus();
+            }
+        }
+        Canvas.Visibility = Readout.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        // 図をクリックして穴を追加・列のドラッグは 2D 図の操作
+        if (show) { PickToggle.IsChecked = false; _dragColumn = null; }
+        PickToggle.IsEnabled = !show;
     }
 
     private void Changed(double? select)
@@ -225,7 +265,9 @@ public partial class BeamPage : UserControl, ICanLeave
 
     private void Columns_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_refreshing) Canvas.InvalidateVisual();
+        if (_refreshing) return;
+        Canvas.InvalidateVisual();
+        if (Is3D) _view3D!.Selected = Selected?.Column;
     }
 
     private void Columns_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -347,7 +389,7 @@ public partial class BeamPage : UserControl, ICanLeave
             case Key.Delete: if (Selected is { } row) Delete(row.Column); e.Handled = true; break;
             case Key.Escape: PickToggle.IsChecked = false; _dragColumn = null; Canvas.InvalidateVisual(); break;
         }
-        if (e.Handled) Canvas.Focus();
+        if (e.Handled) ((UIElement)sender).Focus();
     }
 
     private static readonly Pen SelectPen = Make(Color.FromRgb(0xFF, 0x7A, 0x00), 2.2, false);
@@ -375,7 +417,10 @@ public partial class BeamPage : UserControl, ICanLeave
             dc.DrawLine(DragPen, toScreen(_dragX, y1 - 2 / zoom), toScreen(_dragX, y2 + 2 / zoom));
     }
 
-    private void Fit_Click(object sender, RoutedEventArgs e) => Canvas.Fit();
+    private void Fit_Click(object sender, RoutedEventArgs e)
+    {
+        if (Is3D) _view3D!.ResetView(); else Canvas.Fit();
+    }
 
     // ------------------------------------------------------------------ 保存・移動
 

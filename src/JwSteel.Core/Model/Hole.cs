@@ -149,10 +149,13 @@ public sealed class HoleColumn
     /// <summary>この列のもとになった穴グループ（画面での選択・調整用）</summary>
     public Hole? Source { get; set; }
 
+    /// <summary>加工 CSV に出す X 座（先端からの距離。設定により整数に丸める）</summary>
+    public double CsvX(CsvOptions csv) => csv.AllowDecimal ? FromStart : Math.Round(FromStart, 0, MidpointRounding.AwayFromZero);
+
     /// <summary>CSV の 1 行（y は面ごとの Y 座標）</summary>
     public string ToCsvLine(double y, CsvOptions csv)
     {
-        double x = csv.AllowDecimal ? FromStart : Math.Round(FromStart, 0, MidpointRounding.AwayFromZero);
+        double x = CsvX(csv);
         return $"{F(csv.HoleDiameter)},絶対,先端,{F(x)},{F(y)},1,{F(csv.HorizontalPitch)},1,{F(csv.VerticalPitch)},\r\n";
     }
 

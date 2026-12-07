@@ -19,6 +19,7 @@
                 <ui:Button x:Name="SaveButton" Content="保存" Appearance="Primary" MinWidth="80" Click="Save_Click"/>
                 <Button Content="変更を破棄" Click="Revert_Click"/>
                 <Button Content="全体表示" Click="Fit_Click"/>
+                <ToggleButton x:Name="View3DToggle" Content="3D 表示" Padding="12,5" Click="View3D_Click"/>
                 <Button Content="梁 JW 出力" Click="Jww_Click"/>
                 <Button Content="CSV を確認" Click="CsvPreview_Click"/>
                 <Button Content="CSV 出力（この梁）" Click="Csv_Click"/>
@@ -26,7 +27,7 @@
             </WrapPanel>
         </DockPanel>
         <Border Grid.Row="1" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="White">
-            <Grid>
+            <Grid x:Name="ViewHost">
                 <c:DrawingCanvas x:Name="Canvas"/>
                 <TextBlock x:Name="Readout" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="6,2" Background="#EEFFFFFF" Foreground="#333"/>
             </Grid>
