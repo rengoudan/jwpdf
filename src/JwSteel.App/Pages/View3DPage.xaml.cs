@@ -8,7 +8,7 @@ using JwSteel.Data;
 
 namespace JwSteel.App.Pages;
 
-/// <summary>工事全体の簡易 3D 表示（階を高さ方向に積んで、梁は H 形鋼、柱・連結は箱で描く）。左ドラッグで回転、右ドラッグで移動、ホイールで拡大。</summary>
+/// <summary>工事全体の簡易 3D 表示（階を高さ方向に積んで、梁は H 形鋼、金物は B / BG の形、柱・連結は箱で描く）。左ドラッグで回転、右ドラッグで移動、ホイールで拡大。</summary>
 public partial class View3DPage : UserControl
 {
     private readonly Project _project;
@@ -18,6 +18,7 @@ public partial class View3DPage : UserControl
     private Point _last;
     private List<Core.Storage.FloorRecord> _floors = new();
     private Dictionary<string, Core.Model.Beam> _beamModels = new();
+    private Core.Settings.AnalysisOptions? _options;
 
     private static readonly Color[] FloorColors =
     {
@@ -29,6 +30,10 @@ public partial class View3DPage : UserControl
     private const double BeamDepth = 200;
     /// <summary>連結を表す棒の太さ（mm）</summary>
     private const double BraceSize = 30;
+    /// <summary>金物（B / BG）の板厚・梁の軸方向の長さ、ボルト頭の半径・高さ（mm）</summary>
+    private const double PartPlate = 6, PartLength = 100, BoltRadius = 13, BoltHead = 10;
+    /// <summary>BG の中リブが敗方の穴から先へ出る量（mm）</summary>
+    private const double BgRibMargin = 35;
 
     public View3DPage(Project project)
     {
@@ -45,6 +50,7 @@ public partial class View3DPage : UserControl
             if (await Services.Store.LoadFloorAsync(f.Id) is { } full) _floors.Add(full);
         // 穴は単一梁の 3D 表示と同じく、梁モデル（ドリル列＝加工 CSV と同じ計算）から求める
         var (options, _) = await ImportService.OptionsForAsync(_project.CustomerId);
+        _options = options;
         var floors = _floors;
         _beamModels = await Task.Run(() => floors
             .SelectMany(f => Core.Storage.FloorMapper.ToModel(f, options).Beams)
@@ -69,7 +75,8 @@ public partial class View3DPage : UserControl
         var pillarMesh = new MeshGeometry3D();
         var braceMesh = new MeshGeometry3D();
         var holeMeshes = new Dictionary<Color, MeshGeometry3D>();
-        int beams = 0, holes = 0;
+        MeshGeometry3D bMesh = new(), bgMesh = new(), boltMesh = new();
+        int beams = 0, holes = 0, parts = 0;
         for (int i = 0; i < _floors.Count; i++)
         {
             var f = _floors[i];
@@ -104,6 +111,18 @@ public partial class View3DPage : UserControl
             bounds.Union(mesh.Bounds);
             View.Children.Add(new ModelVisual3D { Content = Model(mesh, FloorColors[i % FloorColors.Length]) });
 
+            if (ShowLinkParts.IsChecked == true)
+            {
+                var widths = f.Beams.GroupBy(b => b.Id).ToDictionary(g => g.Key, g => g.First().WidthClass);
+                foreach (var lk in f.LinkParts)
+                {
+                    if (lk.Kind == LinkPartKind.None) continue;
+                    var widthClass = lk.BeamId != null && widths.TryGetValue(lk.BeamId, out var wc) ? wc : BeamWidthClass.W100;
+                    AddLinkPart(lk.Kind == LinkPartKind.BG ? bgMesh : bMesh, boltMesh, lk, s, z, widthClass);
+                    parts++;
+                }
+            }
+
             // 柱は梁（H 形鋼）の上フランジの上に立ち、上の階の梁の下端まで伸びる
             double pillarHeight = Math.Max(height - BeamDepth, 100), pillarZ = z + pillarHeight / 2;
             if (ShowPillars.IsChecked == true)
@@ -129,8 +148,11 @@ public partial class View3DPage : UserControl
         if (pillarMesh.Positions.Count > 0) bounds.Union(pillarMesh.Bounds);
         if (pillarMesh.Positions.Count > 0) View.Children.Add(new ModelVisual3D { Content = Model(pillarMesh, Color.FromRgb(0x6B, 0x72, 0x80)) });
         if (braceMesh.Positions.Count > 0) View.Children.Add(new ModelVisual3D { Content = Model(braceMesh, Color.FromRgb(0xDC, 0x26, 0x26)) });
+        if (bMesh.Positions.Count > 0) View.Children.Add(new ModelVisual3D { Content = Model(bMesh, Color.FromRgb(0xE0, 0xB8, 0x2E)) });
+        if (bgMesh.Positions.Count > 0) View.Children.Add(new ModelVisual3D { Content = Model(bgMesh, Color.FromRgb(0xE8, 0x7A, 0x2A)) });
+        if (boltMesh.Positions.Count > 0) View.Children.Add(new ModelVisual3D { Content = Model(boltMesh, Color.FromRgb(0x9C, 0xA3, 0xAF)) });
         foreach (var (color, hm) in holeMeshes) View.Children.Add(new ModelVisual3D { Content = Model(hm, color) });
-        InfoText.Text = $"{_floors.Count} 階・梁 {beams} 本・穴 {holes} 個（階の高さ {height:0} mm）　左ドラッグ：回転　右ドラッグ：移動　ホイール：拡大";
+        InfoText.Text = $"{_floors.Count} 階・梁 {beams} 本・穴 {holes} 個・金物 {parts} 個（階の高さ {height:0} mm）　左ドラッグ：回転　右ドラッグ：移動　ホイール：拡大";
 
         if (!resetCamera || bounds.IsEmpty) { UpdateCamera(); return; }
         _homeTarget = new Point3D(bounds.X + bounds.SizeX / 2, bounds.Y + bounds.SizeY / 2, bounds.Z + bounds.SizeZ / 2);
@@ -156,6 +178,61 @@ public partial class View3DPage : UserControl
         AddBox(mesh, cx, cy, zTop - tf / 2, length, b, tf, angleDeg);          // 上フランジ（右面）
         AddBox(mesh, cx, cy, zTop - h / 2, length, tw, h - 2 * tf, angleDeg);  // ウェブ（上面）
         AddBox(mesh, cx, cy, zTop - h + tf / 2, length, b, tf, angleDeg);      // 下フランジ（左面）
+    }
+
+    /// <summary>
+    /// 金物 1 個。勝方のウェブの片側（lk.Direction の側）で、上下フランジの間に納まる。
+    /// B：ウェブに当たる底板（4 穴）＋上下フランジに当たる端板（各 2 穴）＋フランジ間を通す中リブ。
+    /// BG：B と同じ形で、中リブだけ敗方へ伸ばし、敗方のウェブ（G 端の 2 穴）をボルトで挟む。
+    /// ウェブの反対側には対になる金物（B または BG）があり、同じウェブ穴をボルトが貫く。
+    /// </summary>
+    private void AddLinkPart(MeshGeometry3D plates, MeshGeometry3D bolts, Core.Storage.LinkPartRecord lk, double s, double zTop, BeamWidthClass widthClass)
+    {
+        // n = 金物が付く側（勝方の芯から外向き）、t = 梁の軸方向。平面図の Y は上向き
+        var (nx, ny) = lk.Direction switch
+        {
+            Side.Up => (0d, 1d),
+            Side.Down => (0d, -1d),
+            Side.Left => (-1d, 0d),
+            _ => (1d, 0d),
+        };
+        double tx = -ny, ty = nx, angle = Math.Atan2(ty, tx) * 180 / Math.PI;
+        var (h, b, tw, tf) = Core.Model.Beam.SectionOf(widthClass);
+        double cx = lk.X * s, cy = lk.Y * s;
+        double half = (_options?.HolePitch ?? 56) / 2, flangeHole = half + (_options?.Csv.YAdjust ?? 0.5);
+        double web = tw / 2, edge = b / 2, zLow = zTop - h + tf, zHigh = zTop - tf, zMid = zTop - h / 2;
+
+        Point3D P(double n, double t, double z) => new(cx + nx * n + tx * t, cy + ny * n + ty * t, z);
+        void Box(double n1, double n2, double t1, double t2, double z1, double z2)
+        {
+            var c = P((n1 + n2) / 2, (t1 + t2) / 2, (z1 + z2) / 2);
+            AddBox(plates, c.X, c.Y, c.Z, t2 - t1, n2 - n1, z2 - z1, angle);
+        }
+        void Bolt(Point3D from, Point3D to) => Controls.Beam3DView.AddCylinder(bolts, from, to, BoltRadius, 6);
+
+        double face = web + PartPlate;
+        Box(web, face, -PartLength / 2, PartLength / 2, zLow, zHigh);                       // 底板
+        Box(face, edge, -PartLength / 2, PartLength / 2, zHigh - PartPlate, zHigh);         // 上の端板
+        Box(face, edge, -PartLength / 2, PartLength / 2, zLow, zLow + PartPlate);           // 下の端板
+
+        // 中リブ。BG は敗方のウェブ（芯の上）と重ならないよう板厚ぶん横へずらして、敗方の穴の先まで伸ばす
+        bool bg = lk.Kind == LinkPartKind.BG;
+        double gHole = (_options?.WinnerGOffset(widthClass) ?? 55) + (_options?.GEdgeDistance ?? 35);
+        const double loserWeb = 8;
+        double ribAt = bg ? (loserWeb + PartPlate) / 2 : 0;
+        Box(face, bg ? gHole + BgRibMargin : edge, ribAt - PartPlate / 2, ribAt + PartPlate / 2, zLow + PartPlate, zHigh - PartPlate);
+
+        foreach (double dt in new[] { -half, half })
+        {
+            foreach (double dz in new[] { -half, half })
+                Bolt(P(face, dt, zMid + dz), P(face + BoltHead, dt, zMid + dz));            // ウェブの 4 本
+            if (flangeHole + BoltRadius > edge) continue;
+            Bolt(P(flangeHole, dt, zHigh - PartPlate), P(flangeHole, dt, zHigh - PartPlate - BoltHead));
+            Bolt(P(flangeHole, dt, zLow + PartPlate), P(flangeHole, dt, zLow + PartPlate + BoltHead));
+        }
+        if (bg)
+            foreach (double dz in new[] { -half, half })                                    // 敗方のウェブを挟む 2 本
+                Bolt(P(gHole, ribAt - PartPlate / 2 - loserWeb - BoltHead, zMid + dz), P(gHole, ribAt + PartPlate / 2 + BoltHead, zMid + dz));
     }
 
     // 箱の 6 面（外から見て反時計回り）。面ごとに頂点を分けて、面が平らに見えるようにする
@@ -202,6 +279,24 @@ public partial class View3DPage : UserControl
         Camera.UpDirection = new Vector3D(0, 0, 1);
         Camera.NearPlaneDistance = Math.Max(_distance / 500, 10);
         Camera.FarPlaneDistance = _distance * 20 + 100000;
+    }
+
+    /// <summary>指定した種類の最初の金物に視点を寄せる（動作確認用）。</summary>
+    internal bool FocusLinkPart(LinkPartKind kind, double yaw = -35, double pitch = 25)
+    {
+        for (int i = 0; i < _floors.Count; i++)
+        {
+            var lk = _floors[i].LinkParts.FirstOrDefault(t => t.Kind == kind);
+            if (lk == null) continue;
+            double s = _floors[i].Scale;
+            _target = new Point3D(lk.X * s, lk.Y * s, (i + 1) * Services.Config.Ui.FloorHeight - BeamDepth / 2);
+            _distance = 900;
+            _yaw = yaw;
+            _pitch = pitch;
+            UpdateCamera();
+            return true;
+        }
+        return false;
     }
 
     private void Reset_Click(object sender, RoutedEventArgs e) => ResetCamera();

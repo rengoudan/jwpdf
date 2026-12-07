@@ -186,6 +186,10 @@ public static class SmokeTest
             for (int i = 0; i < 20; i++)
                 page3D.Surface.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, 120) { RoutedEvent = UIElement.MouseWheelEvent });
             await ShotAsync(w, outDir, "06a-3d-zoom");
+            // 金物（BG と背面の B、B の対）の形を近くで確かめる
+            if (page3D.FocusLinkPart(LinkPartKind.BG)) await ShotAsync(w, outDir, "06b-3d-bg");
+            if (page3D.FocusLinkPart(LinkPartKind.BG, 145)) await ShotAsync(w, outDir, "06c-3d-bg-back");
+            if (page3D.FocusLinkPart(LinkPartKind.B, 20, 15)) await ShotAsync(w, outDir, "06d-3d-b");
             w.Push(new CustomersPage(), "顧客");
             await ShotAsync(w, outDir, "07-customers");
             w.Push(new MaterialsPage(), "基礎データ");
