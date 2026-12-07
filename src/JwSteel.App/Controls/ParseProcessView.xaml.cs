@@ -87,7 +87,7 @@ public partial class ParseProcessView : UserControl
     private static Color Alpha(byte a, Color c) => Color.FromArgb(a, c.R, c.G, c.B);
     private static Brush Solid(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
     private static Point P(ShapePoint p) => new(p.X, p.Y);
-    private static Point[] RectPts(ShapeRect r) => new[] { new Point(r.X1, r.Y1), new Point(r.X2, r.Y1), new Point(r.X2, r.Y2), new Point(r.X1, r.Y2) };
+    private static Point[] RectPts(ShapeRect r) => r.Corners.Select(P).ToArray();
 
     private readonly string _fileName;
     private readonly ObservableCollection<RoleRow> _roles = new();
@@ -829,13 +829,15 @@ public partial class ParseProcessView : UserControl
         }
         Preview.SetFocus(new[] { FocusItem(s!, hit) });
         var info = s!.BeamInfos[hit];
-        if (hit < s.BeamSpans.Count) Preview.SetHotDimension((info.Horizontal, s.BeamSpans[hit].Start, s.BeamSpans[hit].End));
+        if (info.Inclined) Preview.SetHotDimension(null);
+        else if (hit < s.BeamSpans.Count) Preview.SetHotDimension((info.Horizontal, s.BeamSpans[hit].Start, s.BeamSpans[hit].End));
         var lines = new List<string>
         {
             $"梁 {(info.Code == "" ? "（梁番号なし）" : info.Code)}{(info.IsChild ? "（切断梁）" : "")}",
-            $"長さ {info.LengthMm:0}mm・幅 {info.WidthMm}mm・{(info.Horizontal ? "横" : "縦")}",
+            $"長さ {info.LengthMm:0}mm・幅 {info.WidthMm}mm・{(info.Inclined ? "斜め" : info.Horizontal ? "横" : "縦")}",
             $"端部 {info.Start} → {info.End}",
         };
+        if (info.Inclined) lines.Add("【要確認】斜めの梁（穴は計算していません）");
         if (info.DroppedGExtra) lines.Add($"【要確認】G 端の追加穴を削除（{info.DroppedAt}mm）");
         if (info.BraceBlocked) lines.Add("【要確認】連結穴を柱の先へ移せない（梁の範囲外）");
         if (info.MissingEndHole) lines.Add("【注意】終点の穴が見つからない");

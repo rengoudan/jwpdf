@@ -9,11 +9,51 @@ namespace JwSteel.Core.Analysis;
 // 解析の過程の表示（図面の縮図の上に、推定・試行・各ステップで識別した図形を重ねて見せる）のためのデータ。
 // 解析のスレッドで作り、画面のスレッドへ渡すので、解析中のオブジェクトは持たず座標だけをコピーする。
 
-/// <summary>軸に平行な矩形（図面座標）</summary>
+/// <summary>
+/// 矩形（図面座標）。X1～Y2 は外接する軸に平行な範囲。
+/// 斜めの梁は Outline に実際の四隅（外形をたどる順）を持ち、表示と当たり判定はそちらを使う。
+/// </summary>
 public readonly record struct ShapeRect(double X1, double Y1, double X2, double Y2)
 {
-    public bool Contains(double x, double y, double tol) => x >= X1 - tol && x <= X2 + tol && y >= Y1 - tol && y <= Y2 + tol;
-    public double Area => (X2 - X1) * (Y2 - Y1);
+    /// <summary>斜めの矩形の四隅（軸に平行なら null）</summary>
+    public ShapePoint[]? Outline { get; init; }
+
+    /// <summary>外形の頂点（たどる順）</summary>
+    public ShapePoint[] Corners => Outline ?? new[] { new ShapePoint(X1, Y1), new ShapePoint(X2, Y1), new ShapePoint(X2, Y2), new ShapePoint(X1, Y2) };
+
+    public bool Contains(double x, double y, double tol)
+    {
+        if (!(x >= X1 - tol && x <= X2 + tol && y >= Y1 - tol && y <= Y2 + tol)) return false;
+        if (Outline is not { Length: >= 3 } o) return true;
+        // 凸多角形：どの辺から見ても同じ側（tol だけ外まで）
+        double sign = 0;
+        for (int i = 0; i < o.Length; i++)
+        {
+            ShapePoint a = o[i], b = o[(i + 1) % o.Length];
+            double ex = b.X - a.X, ey = b.Y - a.Y, len = Math.Sqrt(ex * ex + ey * ey);
+            if (len <= 0) continue;
+            double d = (ex * (y - a.Y) - ey * (x - a.X)) / len;
+            if (Math.Abs(d) <= tol) continue;
+            if (sign == 0) sign = Math.Sign(d);
+            else if (Math.Sign(d) != sign) return false;
+        }
+        return true;
+    }
+
+    public double Area
+    {
+        get
+        {
+            if (Outline is not { Length: >= 3 } o) return (X2 - X1) * (Y2 - Y1);
+            double sum = 0;
+            for (int i = 0; i < o.Length; i++)
+            {
+                ShapePoint a = o[i], b = o[(i + 1) % o.Length];
+                sum += a.X * b.Y - b.X * a.Y;
+            }
+            return Math.Abs(sum) / 2;
+        }
+    }
 }
 
 public readonly record struct ShapePoint(double X, double Y);
@@ -22,7 +62,9 @@ public readonly record struct ShapePoint(double X, double Y);
 public sealed record BeamInfo(string Code, double LengthMm, int WidthMm, string Start, string End, bool IsChild, bool Horizontal,
                               bool MissingEndHole, bool DroppedGExtra, bool BraceBlocked, string DroppedAt)
 {
-    public bool NeedsCheck => DroppedGExtra || BraceBlocked || MissingEndHole;
+    /// <summary>斜めの梁（穴は計算しない）</summary>
+    public bool Inclined { get; init; }
+    public bool NeedsCheck => DroppedGExtra || BraceBlocked || MissingEndHole || Inclined;
 }
 
 /// <summary>要確認・注意の 1 項目と対象の梁（<see cref="RecognizedShapes.Beams"/> の番号）</summary>
@@ -82,6 +124,8 @@ public sealed class RecognizedShapes
         double x1 = pts.Min(p => p.X), x2 = pts.Max(p => p.X), y1 = pts.Min(p => p.Y), y2 = pts.Max(p => p.Y);
         if (!(x2 > x1 || y2 > y1) || double.IsNaN(x1 + x2 + y1 + y2) || double.IsInfinity(x1 + x2 + y1 + y2)) return false;
         r = new ShapeRect(x1, y1, x2, y2);
+        if (s.Direction == BeamDirection.Inclined && pts.Count == 4)
+            r = r with { Outline = new[] { P(s.TopLeft), P(s.TopRight), P(s.BottomRight), P(s.BottomLeft) } };
         return true;
     }
 
@@ -105,7 +149,7 @@ public sealed class RecognizedShapes
             double scale = m.Scale > 0 ? m.Scale : 1;
             var beams = (m.Beams.Count > 0 ? m.Beams.Where(b => !b.IsParent) : m.RawBeams).ToList();
             var blocked = new HashSet<Beam>(m.BraceShiftBlockedBeams, ReferenceEqualityComparer.Instance);
-            List<int> gdrop = new(), missing = new(), braceBlocked = new();
+            List<int> gdrop = new(), missing = new(), braceBlocked = new(), inclined = new();
             var kept = new List<Beam>();
             foreach (var b in beams)
             {
@@ -117,8 +161,10 @@ public sealed class RecognizedShapes
                 double length = b.Length > 0 ? b.Length : Math.Max(r.X2 - r.X1, r.Y2 - r.Y1) * scale;
                 s.BeamInfos.Add(new BeamInfo(b.Code ?? "", Math.Round(length), (int)Math.Round(b.SectionWidth),
                     b.StartKind.ToString(), b.EndKind.ToString(), b.IsCutChild, b.Direction != BeamDirection.Vertical, miss, g, bb,
-                    g ? string.Join("/", b.DroppedGExtra.Select(x => Math.Round(x).ToString(CultureInfo.InvariantCulture))) : ""));
+                    g ? string.Join("/", b.DroppedGExtra.Select(x => Math.Round(x).ToString(CultureInfo.InvariantCulture))) : "")
+                    { Inclined = !b.IsAxisAligned });
                 s.BeamSpans.Add((Math.Min(b.StartCenter, b.EndCenter), Math.Max(b.StartCenter, b.EndCenter)));
+                if (!b.IsAxisAligned) inclined.Add(i);
                 if (g) gdrop.Add(i);
                 if (miss) missing.Add(i);
                 if (bb) braceBlocked.Add(i);
@@ -126,6 +172,8 @@ public sealed class RecognizedShapes
             foreach (var b in m.ParentBeams)
                 if (TryRect(b, out var r)) s.ParentBeams.Add(r);
 
+            if (final && inclined.Count > 0)
+                s.Warnings.Add(new ShapeWarning("要確認", $"斜めの梁 {inclined.Count} 本（外形と長さだけ識別。穴は計算していません）", inclined.ToArray()));
             if (gdrop.Count > 0)
                 s.Warnings.Add(new ShapeWarning("要確認", $"G 端の追加穴を削除した梁 {gdrop.Count} 本（柱の穴と {m.Options.GExtraPillarMinGap}mm 未満）", gdrop.ToArray()));
             if (braceBlocked.Count > 0)

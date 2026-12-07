@@ -168,6 +168,8 @@ public static class FloorMapper
         b.SectionWidth = r.SectionWidth; b.WidthClass = r.WidthClass; b.StartGOffset = r.StartGOffset; b.EndGOffset = r.EndGOffset;
         b.ExportCsv = r.ExportCsv; b.Angle = r.Angle;
         b.CenterPoint = new Pt(r.CenterX, r.CenterY);
+        // 斜めの梁は左上と幅・高さでは表せないので、中心・長辺・短辺・角度から四隅を作り直す
+        if (r.Direction == BeamDirection.Inclined) b.SetRotated(b.CenterPoint, r.Width, r.Height, r.Angle);
         b.ModelId = r.MaterialId ?? ""; b.ModelName = r.MaterialName ?? "";
         b.SetSavedDroppedGExtra(r.HasDroppedGExtra);
         foreach (var h in r.Holes)

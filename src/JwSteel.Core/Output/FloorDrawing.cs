@@ -126,7 +126,15 @@ public static class FloorDrawing
     {
         if (string.IsNullOrEmpty(b.Code)) return;
         double off = 70 / s;
-        if (b.Direction == BeamDirection.Vertical)
+        if (!b.IsAxisAligned)
+        {
+            // 斜めの梁：梁に沿って、梁の上側（Y の大きい側）に書く
+            double angle = b.Angle > 90 ? b.Angle - 180 : b.Angle;
+            double rad = angle * Math.PI / 180, cos = Math.Cos(rad), sin = Math.Sin(rad);
+            double up = b.Height / 2 + off - 50 / s, back = b.Code.Length * 2 / 2.0;
+            d.Text(b.CenterPoint.X - cos * back - sin * up, b.CenterPoint.Y - sin * back + cos * up, b.Code, 2, 3, 4, angle, DrawLayer.Text, b);
+        }
+        else if (b.Direction == BeamDirection.Vertical)
             d.Text(b.TopLeft.X - off, b.TopRight.Y - b.Height / 2, b.Code, 2, 3, 4, 90, DrawLayer.Text, b);
         else
             d.Text(b.TopLeft.X + b.Width / 2, b.TopLeft.Y + off, b.Code, 2, 3, 4, 0, DrawLayer.Text, b);

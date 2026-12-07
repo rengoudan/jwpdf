@@ -29,7 +29,9 @@ public sealed class FoundRectangle
         var byLength = edges.OrderByDescending(e => e.Length).ToList();
         Long = byLength[0].Length;
         Short = byLength[^1].Length;
-        Angle = byLength[0].Angle(angleTolerance, out _);
+        // 水平・垂直に近い線だけ丸める（斜めの梁は描かれたとおりの角度のまま使う）
+        double snapped = byLength[0].Angle(angleTolerance, out _);
+        Angle = snapped % 90 == 0 ? snapped : byLength[0].Angle(0, out _);
     }
 }
 
@@ -132,26 +134,7 @@ public sealed class Beam : RectShape
     public static Beam FromRectangle(FoundRectangle r, AnalysisOptions o)
     {
         var b = new Beam(o) { StartKind = EndKind.B, EndKind = EndKind.B };
-        double w2 = r.Long / 2, h2 = r.Short / 2;
-        double cx = r.CenterPoint.X, cy = r.CenterPoint.Y;
-        var pts = new[] { new Pt(cx - w2, cy - h2), new Pt(cx + w2, cy - h2), new Pt(cx + w2, cy + h2), new Pt(cx - w2, cy + h2) };
-        double rad = r.Angle * Math.PI / 180;
-        double cos = Math.Cos(rad), sin = Math.Sin(rad);
-        for (int i = 0; i < 4; i++)
-        {
-            double dx = pts[i].X - cx, dy = pts[i].Y - cy;
-            pts[i] = new Pt(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos);
-        }
-        var sorted = pts.OrderByDescending(p => p.Y).ToList();
-        var top = sorted.Take(2).OrderBy(p => p.X).ToList();
-        var bottom = sorted.Skip(2).OrderBy(p => p.X).ToList();
-        int digits = o.ScaleDigits;
-        b.TopLeft = top[0].Coarse(digits);
-        b.TopRight = top[1].Coarse(digits);
-        b.BottomLeft = bottom[0].Coarse(digits);
-        b.BottomRight = bottom[1].Coarse(digits);
-        b.CenterPoint = r.CenterPoint.Coarse(digits);
-        b.Angle = r.Angle;
+        b.SetRotated(r.CenterPoint, r.Long, r.Short, r.Angle, o.ScaleDigits);
         b.SectionWidth = Math.Round(r.Short * o.Scale, 1);
         b.WidthClass = AnalysisOptions.ClassifyWidth(b.SectionWidth);
 
