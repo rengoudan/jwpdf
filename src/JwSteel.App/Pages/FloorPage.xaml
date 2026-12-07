@@ -70,7 +70,10 @@
             </Border>
         </DockPanel>
         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
-        <DockPanel Grid.Column="2">
+        <!-- 右：梁と柱の一覧（タブで切り替える） -->
+        <TabControl x:Name="Tabs" Grid.Column="2" SelectionChanged="Tabs_SelectionChanged">
+        <TabItem x:Name="BeamTab" Header="梁">
+        <DockPanel Margin="0,8,0,0">
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <ui:Button Content="梁を開く（穴の調整）" Appearance="Primary" Click="OpenBeam_Click"/>
                 <Button Content="工区を設定" Click="Zone_Click"/>
@@ -101,5 +104,28 @@
                 </ui:DataGrid.Columns>
             </ui:DataGrid>
         </DockPanel>
+        </TabItem>
+        <TabItem x:Name="PillarTab" Header="柱">
+        <DockPanel Margin="0,8,0,0">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button Content="図で表示" Click="ShowPillar_Click" ToolTip="選択した柱の位置へ図を移動する"/>
+                <CheckBox x:Name="OnlyK" Content="K 柱のみ" VerticalAlignment="Center" Margin="8,0,0,0" Click="PillarFilter_Click"/>
+                <CheckBox x:Name="OnlyNoTag" Content="符号なしのみ" VerticalAlignment="Center" Click="PillarFilter_Click"/>
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="このタブを開いている間は、図の柱をクリックで選択できます。行をダブルクリックすると、図をその柱の位置へ移動します。"/>
+            <ui:DataGrid x:Name="Pillars" IsReadOnly="True" SelectionMode="Extended" SelectionChanged="Pillars_SelectionChanged" MouseDoubleClick="Pillars_DoubleClick">
+                <ui:DataGrid.Columns>
+                    <DataGridTextColumn Header="番号" Binding="{Binding Code}" SortMemberPath="Order" Width="75"/>
+                    <DataGridTextColumn Header="符号" Binding="{Binding Tag}" Width="90"/>
+                    <DataGridTextColumn Header="種類" Binding="{Binding Kind}" Width="55"/>
+                    <DataGridTextColumn Header="向き" Binding="{Binding Direction}" Width="50"/>
+                    <DataGridTextColumn Header="間隔" Binding="{Binding Span}" Width="55"/>
+                    <DataGridTextColumn Header="載る梁" Binding="{Binding Beams}" Width="*"/>
+                </ui:DataGrid.Columns>
+            </ui:DataGrid>
+        </DockPanel>
+        </TabItem>
+        </TabControl>
     </Grid>
 </UserControl>

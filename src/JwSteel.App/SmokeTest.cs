@@ -143,6 +143,12 @@ public static class SmokeTest
                 await ShotAsync(w, outDir, "02f-check-next", 300);
                 log.Add($"view: search \"{code}\" selected {floorPage.Beams.SelectedItems.Count}, check label \"{floorPage.CheckLabel.Text}\"");
                 floorPage.Canvas.Fit();
+                // 「柱」タブ：一覧と、選んだ柱の強調
+                int pillars = floorPage.SelectPillars(1);
+                await ShotAsync(w, outDir, "02g-pillars", 400);
+                log.Add($"pillars: {pillars} rows, selected {floorPage.Pillars.SelectedItems.Count}, tab \"{floorPage.PillarTab.Header}\"");
+                floorPage.Tabs.SelectedItem = floorPage.BeamTab;
+                floorPage.Canvas.Fit();
             }
 
             var model = (await ExportService.LoadModelAsync(project, floor.Id))!;

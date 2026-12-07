@@ -79,12 +79,40 @@ public sealed class BeamRow : Observable
     public void RaiseAll() { Raise(nameof(Zone)); Raise(nameof(Code)); Raise(nameof(State)); Raise(nameof(Columns)); }
 }
 
+/// <summary>柱の一覧の 1 行（表示だけ）。</summary>
+public sealed class PillarRow
+{
+    public Pillar Pillar { get; }
+    public string Code => Pillar.Code;
+    public string Tag => Pillar.TagName ?? "";
+    public string Kind => Pillar.Kind == PillarKind.K ? "K 柱" : "単柱";
+    /// <summary>K 柱の 2 本が並ぶ向き（単柱は空欄）</summary>
+    public string Direction => Pillar.Kind == PillarKind.K ? Labels.Of(Pillar.Direction) : "";
+    /// <summary>K 柱の芯々距離（mm。単柱は空欄）</summary>
+    public string Span { get; }
+    /// <summary>柱の芯が載っている梁の番号</summary>
+    public string Beams { get; }
+    /// <summary>番号順（単柱 → K 柱、それぞれ連番の順）</summary>
+    public int Order { get; }
+
+    public PillarRow(Pillar pillar, double scale, string beams)
+    {
+        Pillar = pillar;
+        Beams = beams;
+        Span = pillar.Kind == PillarKind.K ? Math.Round(pillar.Distance * scale).ToString("0") : "";
+        int dash = pillar.Code.LastIndexOf('-');
+        int.TryParse(dash >= 0 ? pillar.Code[(dash + 1)..] : "", out int n);
+        Order = (pillar.Kind == PillarKind.K ? 1_000_000 : 0) + n;
+    }
+}
+
 public partial class FloorPage : UserControl, IRefreshable
 {
     private readonly Project _project;
     private readonly string _floorId;
     private FloorModel? _model;
     private List<BeamRow> _rows = new();
+    private List<PillarRow> _pillarRows = new();
     private bool _syncing;
 
     public FloorPage(Project project, string floorId, bool onlyCheck)
@@ -124,6 +152,12 @@ public partial class FloorPage : UserControl, IRefreshable
         _range.Clear();
         foreach (var b in _model.Beams.Where(b => ranged.Contains(b.Id))) _range.Add(b);
         ApplyFilter(selected);
+        var selectedPillars = Pillars.SelectedItems.Cast<PillarRow>().Select(r => r.Pillar.Id).ToHashSet();
+        _pillarRows = _model.Pillars.Where(p => p.TopLeft is not null)
+            .Select(p => new PillarRow(p, _model.Scale, BeamCodesUnder(p))).OrderBy(r => r.Order).ToList();
+        ApplyPillarFilter(selectedPillars);
+        BeamTab.Header = $"梁（{_rows.Count}）";
+        PillarTab.Header = $"柱（{_pillarRows.Count}）";
         _checkIndex = -1;
         UpdateCheckLabel();
         var d = FloorDrawing.Build(_model, Sheet);
@@ -183,6 +217,7 @@ public partial class FloorPage : UserControl, IRefreshable
             _rangeStart = _rangeEnd = e.World;
             return;
         }
+        if (PillarTab.IsSelected) { SelectPillarAt(e.World); return; }
         var hit = _rows.Where(r => Contains(r.Beam, e.World)).OrderBy(r => r.Beam.Width * r.Beam.Height).FirstOrDefault();
         if (hit == null) return;
         if (Beams.ItemsSource is List<BeamRow> shown && !shown.Contains(hit))
@@ -206,7 +241,9 @@ public partial class FloorPage : UserControl, IRefreshable
     private void DrawOverlay(DrawingContext dc, Func<double, double, Point> toScreen, double zoom)
     {
         if (ZoneOn) DrawZoneColors(dc, toScreen);
-        DrawSelection(dc, toScreen, zoom);
+        // 選択の枠は、開いているタブの分だけ描く
+        if (PillarTab.IsSelected) DrawPillarSelection(dc, toScreen);
+        else DrawSelection(dc, toScreen, zoom);
         DrawRange(dc, toScreen);
         if (ZoneOn) DrawZoneLegend(dc);
     }
@@ -236,6 +273,115 @@ public partial class FloorPage : UserControl, IRefreshable
 
     private void Beams_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e) =>
         Dispatcher.BeginInvoke(new Action(() => Canvas.Replace(FloorDrawing.Build(_model!, Sheet))), System.Windows.Threading.DispatcherPriority.Background);
+
+    // ------------------------------------------------------------------ 柱の一覧（「柱」タブ）
+    //
+    // 梁の一覧と同じ場所にタブで並べる。「柱」タブを開いている間は、図のクリックで柱を選ぶ（梁は選ばない）。
+
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // 中の表・コンボボックスの SelectionChanged もここへ届くので、タブの切り替えだけを見る
+        if (ReferenceEquals(e.OriginalSource, Tabs)) Canvas.InvalidateVisual();
+    }
+
+    /// <summary>柱の芯が載っている梁の番号（K 柱は 2 本とも見る）。</summary>
+    private string BeamCodesUnder(Pillar p)
+    {
+        var centers = p.CenterPoints.Count > 0 ? p.CenterPoints : new List<Pt> { p.CenterPoint };
+        return string.Join(", ", _rows.Where(r => centers.Any(c => Contains(r.Beam, new Point(c.X, c.Y))))
+            .Select(r => r.Beam.Code).Where(c => c.Length > 0).Distinct().OrderBy(c => c, StringComparer.Ordinal));
+    }
+
+    private void ApplyPillarFilter(HashSet<string>? select = null)
+    {
+        select ??= Pillars.SelectedItems.Cast<PillarRow>().Select(r => r.Pillar.Id).ToHashSet();
+        IEnumerable<PillarRow> rows = _pillarRows;
+        if (OnlyK.IsChecked == true) rows = rows.Where(r => r.Pillar.Kind == PillarKind.K);
+        if (OnlyNoTag.IsChecked == true) rows = rows.Where(r => r.Tag.Length == 0);
+        var list = rows.ToList();
+        _syncing = true;
+        Pillars.ItemsSource = list;
+        Pillars.SelectedItems.Clear();
+        foreach (var r in list.Where(r => select.Contains(r.Pillar.Id))) Pillars.SelectedItems.Add(r);
+        _syncing = false;
+        Canvas.InvalidateVisual();
+    }
+
+    private void PillarFilter_Click(object sender, RoutedEventArgs e) => ApplyPillarFilter();
+
+    private void Pillars_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_syncing) Canvas.InvalidateVisual();
+    }
+
+    /// <summary>図でクリックした位置の柱を表で選ぶ（Ctrl で追加／解除）。</summary>
+    private void SelectPillarAt(Point world)
+    {
+        double tol = 4 / Canvas.Zoom; // 柱は小さいので、少し外れていても拾う
+        var hit = _pillarRows.Where(r => PillarBounds(r.Pillar, tol).Contains(world))
+            .OrderBy(r => Math.Abs(r.Pillar.CenterPoint.X - world.X) + Math.Abs(r.Pillar.CenterPoint.Y - world.Y)).FirstOrDefault();
+        if (hit == null) return;
+        if (Pillars.ItemsSource is List<PillarRow> shown && !shown.Contains(hit))
+        {
+            OnlyK.IsChecked = false;
+            OnlyNoTag.IsChecked = false;
+            ApplyPillarFilter();
+        }
+        bool add = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        if (!add) Pillars.SelectedItems.Clear();
+        if (add && Pillars.SelectedItems.Contains(hit)) Pillars.SelectedItems.Remove(hit); else Pillars.SelectedItems.Add(hit);
+        Pillars.ScrollIntoView(hit);
+    }
+
+    private static Rect PillarBounds(Pillar p, double grow = 0)
+    {
+        var r = new Rect(new Point(p.TopLeft.X, p.TopLeft.Y), new Point(p.BottomRight.X, p.BottomRight.Y));
+        r.Inflate(grow, grow);
+        return r;
+    }
+
+    private void DrawPillarSelection(DrawingContext dc, Func<double, double, Point> toScreen)
+    {
+        foreach (var row in Pillars.SelectedItems.Cast<PillarRow>())
+        {
+            var p = row.Pillar;
+            var r = new Rect(toScreen(p.TopLeft.X, p.TopLeft.Y), toScreen(p.BottomRight.X, p.BottomRight.Y));
+            r.Inflate(4, 4); // 小さく表示されていても見失わないように、外側に枠を取る
+            dc.DrawRectangle(SelectionFill, SelectionPen, r);
+        }
+    }
+
+    private void ShowPillar_Click(object sender, RoutedEventArgs e)
+    {
+        var rows = Pillars.SelectedItems.Cast<PillarRow>().ToList();
+        if (rows.Count == 0) { Ui.Warn("柱を選択してください。"); return; }
+        GoToPillars(rows);
+    }
+
+    private void Pillars_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FindParent<DataGridRow>(e.OriginalSource as DependencyObject) == null) return;
+        if (Pillars.SelectedItem is PillarRow row) GoToPillars(new[] { row });
+    }
+
+    /// <summary>図を柱の位置へ移動する。</summary>
+    private void GoToPillars(IReadOnlyList<PillarRow> rows)
+    {
+        var b = rows.Select(r => PillarBounds(r.Pillar)).Aggregate(Rect.Union);
+        // 1 本だけなら、周りの梁が見えるように広く取る（柱そのものは小さい）
+        Canvas.ZoomTo(b.Left, b.Top, b.Right, b.Bottom, rows.Count == 1 ? 12.0 : 0.15);
+    }
+
+    /// <summary>「柱」タブを開いて柱を選ぶ（動作確認用）。</summary>
+    internal int SelectPillars(int count)
+    {
+        Tabs.SelectedItem = PillarTab;
+        var rows = (Pillars.ItemsSource as List<PillarRow> ?? _pillarRows).Take(count).ToList();
+        Pillars.SelectedItems.Clear();
+        foreach (var r in rows) Pillars.SelectedItems.Add(r);
+        if (rows.Count > 0) GoToPillars(rows);
+        return _pillarRows.Count;
+    }
 
     // ------------------------------------------------------------------ 表示の切替（プリセット・レイヤー）
     //
