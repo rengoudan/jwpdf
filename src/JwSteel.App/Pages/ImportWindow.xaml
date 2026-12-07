@@ -1,12 +1,17 @@
-<Window x:Class="JwSteel.App.Pages.ImportWindow"
+<ui:FluentWindow x:Class="JwSteel.App.Pages.ImportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="図面を取り込む" Width="1320" Height="860" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-    <DockPanel Margin="14">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="図面を取り込む" Width="1320" Height="860" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round">
+    <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <ui:TitleBar Title="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" ShowMinimize="False"/>
+    <DockPanel Grid.Row="1" Margin="16,4,16,14">
         <TextBlock x:Name="Header" DockPanel.Dock="Top" Style="{StaticResource H1}" Margin="0,0,0,8"/>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button x:Name="StartButton" Content="解析して取り込む" Style="{StaticResource Primary}" MinWidth="140" Click="Start_Click"/>
+                <ui:Button x:Name="StartButton" Content="解析して取り込む" Appearance="Primary" MinWidth="140" Click="Start_Click"/>
                 <Button x:Name="CloseButton" Content="閉じる" MinWidth="90" Margin="0" Click="Close_Click"/>
             </StackPanel>
             <TextBlock x:Name="StatusLine" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" Margin="0,0,12,0"/>
@@ -22,19 +27,20 @@
                 <TextBlock x:Name="ModeText" Foreground="{StaticResource Muted}" Margin="18,0,0,0" VerticalAlignment="Center"/>
             </WrapPanel>
         </Border>
-        <DataGrid x:Name="Files" DockPanel.Dock="Top" Height="118" SelectionMode="Single" SelectionChanged="Files_SelectionChanged">
-            <DataGrid.Columns>
+        <ui:DataGrid x:Name="Files" DockPanel.Dock="Top" Height="118" SelectionMode="Single" SelectionChanged="Files_SelectionChanged">
+            <ui:DataGrid.Columns>
                 <DataGridTextColumn Header="ファイル" Binding="{Binding FileName}" IsReadOnly="True" Width="2*"/>
                 <DataGridTextColumn Header="階の名前（編集できます）" Binding="{Binding FloorName, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                 <DataGridTextColumn Header="状態" Binding="{Binding State}" IsReadOnly="True" Width="110"/>
-            </DataGrid.Columns>
-        </DataGrid>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
         <!-- 解析の過程（一覧で選んだ図面の分を表示する） -->
         <ContentControl x:Name="ProcessHost" Margin="0,8,0,0" Focusable="False">
-            <Border x:Name="Placeholder" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="#FBFCFD">
+            <Border x:Name="Placeholder" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="6">
                 <TextBlock x:Name="PlaceholderText" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Foreground="{StaticResource Muted}"
                            Text="「解析して取り込む」を押すと、ここに解析の過程を表示します。&#10;図面の縮図の上で、線色の推定・候補の試行・各ステップで識別した図形・要確認の梁を確認できます。"/>
             </Border>
         </ContentControl>
     </DockPanel>
-</Window>
+    </Grid>
+</ui:FluentWindow>

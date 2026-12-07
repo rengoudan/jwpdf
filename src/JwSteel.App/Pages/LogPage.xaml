@@ -1,17 +1,18 @@
 <UserControl x:Class="JwSteel.App.Pages.LogPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <TabControl>
         <TabItem Header="操作の記録">
             <DockPanel Margin="8">
                 <Button DockPanel.Dock="Top" Content="更新" HorizontalAlignment="Left" Margin="0,0,0,8" Click="Refresh_Click"/>
-                <DataGrid x:Name="Operations" IsReadOnly="True">
-                    <DataGrid.Columns>
+                <ui:DataGrid x:Name="Operations" IsReadOnly="True">
+                    <ui:DataGrid.Columns>
                         <DataGridTextColumn Header="日時" Binding="{Binding Time, StringFormat=yyyy/MM/dd HH:mm:ss}" Width="160"/>
                         <DataGridTextColumn Header="種類" Binding="{Binding Category}" Width="100"/>
                         <DataGridTextColumn Header="内容" Binding="{Binding Message}" Width="*"/>
-                    </DataGrid.Columns>
-                </DataGrid>
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
             </DockPanel>
         </TabItem>
         <TabItem Header="アプリのログ">

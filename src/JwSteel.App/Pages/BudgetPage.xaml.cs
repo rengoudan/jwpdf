@@ -52,23 +52,19 @@ public partial class BudgetPage : UserControl
         var projectBox = new ComboBox { ItemsSource = projects, DisplayMemberPath = "ProjectName", MinWidth = 320, Margin = new Thickness(0, 4, 0, 12) };
         var modelPanel = new StackPanel();
         var note = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 380, Foreground = System.Windows.Media.Brushes.Firebrick, Margin = new Thickness(0, 0, 0, 8) };
-        var ok = new Button { Content = "作成", IsDefault = true, MinWidth = 90, Style = (Style)FindResource("Primary") };
+        var ok = new Wpf.Ui.Controls.Button { Content = "作成", IsDefault = true, MinWidth = 90, Appearance = Wpf.Ui.Controls.ControlAppearance.Primary };
         var cancel = new Button { Content = "キャンセル", IsCancel = true, MinWidth = 90, Margin = new Thickness(0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0) };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
-        var root = new StackPanel { Margin = new Thickness(18) };
+        var root = new StackPanel { Margin = new Thickness(20, 8, 20, 18) };
         root.Children.Add(new TextBlock { Text = "工事" });
         root.Children.Add(projectBox);
         root.Children.Add(new TextBlock { Text = "梁の型番（幅ごと）" });
         root.Children.Add(modelPanel);
         root.Children.Add(note);
         root.Children.Add(buttons);
-        var w = new Window
-        {
-            Title = "予算を作成", Content = root, SizeToContent = SizeToContent.WidthAndHeight, Owner = Window.GetWindow(this),
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-        };
+        var w = Dialogs.Create("予算を作成", root, Window.GetWindow(this));
         var boxes = new Dictionary<BeamWidthClass, ComboBox>();
         List<(Core.Storage.BeamRecord Beam, string FloorName)> beams = new();
 

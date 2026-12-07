@@ -15,4 +15,7 @@
     <ProjectReference Include="..\JwSteel.Jww\JwSteel.Jww.csproj" />
     <Content Include="..\..\assets\Templates\*.*" Link="Templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
 </Project>

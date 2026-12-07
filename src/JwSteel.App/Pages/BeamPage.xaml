@@ -1,6 +1,7 @@
 <UserControl x:Class="JwSteel.App.Pages.BeamPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:c="clr-namespace:JwSteel.App.Controls">
     <Grid>
         <Grid.RowDefinitions>
@@ -15,7 +16,7 @@
                 <Button Content="次の梁 ▶" Click="Next_Click" Margin="0"/>
             </WrapPanel>
             <WrapPanel>
-                <Button x:Name="SaveButton" Content="保存" Style="{StaticResource Primary}" MinWidth="80" Click="Save_Click"/>
+                <ui:Button x:Name="SaveButton" Content="保存" Appearance="Primary" MinWidth="80" Click="Save_Click"/>
                 <Button Content="変更を破棄" Click="Revert_Click"/>
                 <Button Content="全体表示" Click="Fit_Click"/>
                 <Button Content="梁 JW 出力" Click="Jww_Click"/>
@@ -49,8 +50,8 @@
                     <Button Content="調整をすべて取り消す" Click="ClearAdjustments_Click"/>
                     <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Text="図：列をドラッグで移動（Ctrl で 5mm 刻み）・←→ で 1mm（Shift で 10mm）・Delete で削除"/>
                 </WrapPanel>
-                <DataGrid x:Name="Columns" SelectionMode="Single" SelectionChanged="Columns_SelectionChanged" PreviewKeyDown="Columns_PreviewKeyDown">
-                    <DataGrid.Columns>
+                <ui:DataGrid x:Name="Columns" SelectionMode="Single" SelectionChanged="Columns_SelectionChanged" PreviewKeyDown="Columns_PreviewKeyDown">
+                    <ui:DataGrid.Columns>
                         <DataGridTextColumn Header="#" Binding="{Binding No}" IsReadOnly="True" Width="36"/>
                         <DataGridTextColumn Header="先端から (mm)" Binding="{Binding FromStart, StringFormat=0.#}" Width="110"/>
                         <DataGridTextColumn Header="前の列から" Binding="{Binding Gap}" IsReadOnly="True" Width="90"/>
@@ -63,8 +64,8 @@
                                 <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#B26A00"/></Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
             </DockPanel>
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
@@ -83,7 +84,7 @@
                                 <CheckBox x:Name="AddBottom" Content="下フランジ" IsChecked="True"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <Button Content="追加" Style="{StaticResource Primary}" MinWidth="70" Click="AddHole_Click"/>
+                                <ui:Button Content="追加" Appearance="Primary" MinWidth="70" Click="AddHole_Click"/>
                                 <ToggleButton x:Name="PickToggle" Content="図をクリックして追加" Padding="12,5"/>
                                 <Button Content="選択の 2穴/4穴 を切替" Click="ToggleKind_Click" Margin="6,0,0,0"/>
                             </StackPanel>

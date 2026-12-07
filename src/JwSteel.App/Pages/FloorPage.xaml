@@ -1,6 +1,7 @@
 <UserControl x:Class="JwSteel.App.Pages.FloorPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:c="clr-namespace:JwSteel.App.Controls">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -29,7 +30,7 @@
         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
         <DockPanel Grid.Column="2">
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <Button Content="梁を開く（穴の調整）" Style="{StaticResource Primary}" Click="OpenBeam_Click"/>
+                <ui:Button Content="梁を開く（穴の調整）" Appearance="Primary" Click="OpenBeam_Click"/>
                 <Button Content="工区を設定" Click="Zone_Click"/>
                 <Button Content="梁を削除" Style="{StaticResource Danger}" Click="DeleteBeam_Click"/>
                 <CheckBox x:Name="OnlyCheck" Content="要確認のみ" VerticalAlignment="Center" Margin="8,0,0,0" Click="OnlyCheck_Click"/>
@@ -37,8 +38,8 @@
             </WrapPanel>
             <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
                        Text="図の梁をクリックで選択、ダブルクリックで梁の画面を開きます。梁番号・工区・CSV はこの表で直接変更できます。工区は図の「範囲選択」で囲んでまとめて設定できます。"/>
-            <DataGrid x:Name="Beams" SelectionMode="Extended" SelectionChanged="Beams_SelectionChanged" MouseDoubleClick="Beams_DoubleClick" CellEditEnding="Beams_CellEditEnding">
-                <DataGrid.Columns>
+            <ui:DataGrid x:Name="Beams" SelectionMode="Extended" SelectionChanged="Beams_SelectionChanged" MouseDoubleClick="Beams_DoubleClick" CellEditEnding="Beams_CellEditEnding">
+                <ui:DataGrid.Columns>
                     <DataGridTextColumn Header="梁番号" Binding="{Binding Code}" Width="110"/>
                     <DataGridTextColumn Header="長さ" Binding="{Binding Length}" IsReadOnly="True" Width="65"/>
                     <DataGridTextColumn Header="向き" Binding="{Binding Direction}" IsReadOnly="True" Width="50"/>
@@ -55,8 +56,8 @@
                             </Style>
                         </DataGridTextColumn.ElementStyle>
                     </DataGridTextColumn>
-                </DataGrid.Columns>
-            </DataGrid>
+                </ui:DataGrid.Columns>
+            </ui:DataGrid>
         </DockPanel>
     </Grid>
 </UserControl>

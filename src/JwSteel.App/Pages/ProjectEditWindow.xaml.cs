@@ -3,7 +3,7 @@ using JwSteel.Data;
 
 namespace JwSteel.App.Pages;
 
-public partial class ProjectEditWindow : Window
+public partial class ProjectEditWindow : Wpf.Ui.Controls.FluentWindow
 {
     public Project Project { get; }
 

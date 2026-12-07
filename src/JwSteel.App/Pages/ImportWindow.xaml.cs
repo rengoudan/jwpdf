@@ -7,7 +7,7 @@ using JwSteel.Data;
 
 namespace JwSteel.App.Pages;
 
-public partial class ImportWindow : Window
+public partial class ImportWindow : Wpf.Ui.Controls.FluentWindow
 {
     private readonly Project _project;
     private readonly List<ImportItem> _items;

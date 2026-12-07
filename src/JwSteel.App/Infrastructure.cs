@@ -73,19 +73,19 @@ public static class Ui
     private static Window? Owner => Application.Current?.MainWindow;
 
     public static void Info(string text, string title = "JwSteel") =>
-        MessageBox.Show(Owner!, text, title, MessageBoxButton.OK, MessageBoxImage.Information);
+        Dialogs.Ask(Owner, text, title, MessageBoxButton.OK, MessageBoxImage.Information);
 
     public static void Warn(string text, string title = "確認") =>
-        MessageBox.Show(Owner!, text, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        Dialogs.Ask(Owner, text, title, MessageBoxButton.OK, MessageBoxImage.Warning);
 
     public static void Error(string text, Exception? ex = null)
     {
         AppLog.Error(text, ex);
-        MessageBox.Show(Owner!, ex == null ? text : text + Environment.NewLine + ex.GetBaseException().Message, "エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+        Dialogs.Ask(Owner, ex == null ? text : text + Environment.NewLine + ex.GetBaseException().Message, "エラー", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     public static bool Confirm(string text, string title = "確認") =>
-        MessageBox.Show(Owner!, text, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
+        Dialogs.Ask(Owner, text, title, MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK;
 
     public static void Status(string text) => Services.Shell?.SetStatus(text);
 
@@ -93,20 +93,16 @@ public static class Ui
     public static string? Prompt(string title, string label, string value = "")
     {
         var box = new TextBox { Text = value, MinWidth = 320, Margin = new Thickness(0, 6, 0, 12) };
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = new Wpf.Ui.Controls.Button { Content = "OK", IsDefault = true, MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), Appearance = Wpf.Ui.Controls.ControlAppearance.Primary };
         var cancel = new Button { Content = "キャンセル", IsCancel = true, MinWidth = 80 };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
-        var panel = new StackPanel { Margin = new Thickness(16) };
+        var panel = new StackPanel { Margin = new Thickness(20, 8, 20, 18) };
         panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 });
         panel.Children.Add(box);
         panel.Children.Add(buttons);
-        var w = new Window
-        {
-            Title = title, Content = panel, SizeToContent = SizeToContent.WidthAndHeight, Owner = Owner,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-        };
+        var w = Dialogs.Create(title, panel, Owner);
         ok.Click += (_, _) => w.DialogResult = true;
         w.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
         return w.ShowDialog() == true ? box.Text.Trim() : null;
@@ -117,20 +113,16 @@ public static class Ui
     {
         var box = new ComboBox { MinWidth = 220, Margin = new Thickness(0, 6, 0, 12), ItemsSource = items.Select(i => new Choice<string>(i.Value, i.Text)).ToList() };
         box.SelectedIndex = Math.Max(0, items.ToList().FindIndex(i => i.Value == current));
-        var ok = new Button { Content = "OK", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0) };
+        var ok = new Wpf.Ui.Controls.Button { Content = "OK", IsDefault = true, MinWidth = 88, Margin = new Thickness(0, 0, 8, 0), Appearance = Wpf.Ui.Controls.ControlAppearance.Primary };
         var cancel = new Button { Content = "キャンセル", IsCancel = true, MinWidth = 80 };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
-        var panel = new StackPanel { Margin = new Thickness(16) };
+        var panel = new StackPanel { Margin = new Thickness(20, 8, 20, 18) };
         panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 });
         panel.Children.Add(box);
         panel.Children.Add(buttons);
-        var w = new Window
-        {
-            Title = title, Content = panel, SizeToContent = SizeToContent.WidthAndHeight, Owner = Owner,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
-        };
+        var w = Dialogs.Create(title, panel, Owner);
         ok.Click += (_, _) => w.DialogResult = true;
         w.Loaded += (_, _) => box.Focus();
         return w.ShowDialog() == true ? (box.SelectedItem as Choice<string>)?.Value : null;

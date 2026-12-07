@@ -415,7 +415,7 @@ public partial class BeamPage : UserControl, ICanLeave
     private bool ResolveDirty()
     {
         if (!_dirty) return true;
-        var r = MessageBox.Show(Window.GetWindow(this)!, $"梁 {_beam.Code} に保存していない変更があります。保存しますか？", "確認", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        var r = Dialogs.Ask(Window.GetWindow(this), $"梁 {_beam.Code} に保存していない変更があります。保存しますか？", "確認", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
         if (r == MessageBoxResult.Cancel) return false;
         if (r == MessageBoxResult.Yes)
         {
@@ -472,11 +472,10 @@ public partial class BeamPage : UserControl, ICanLeave
             Text = BeamCsv(), IsReadOnly = true, FontFamily = new FontFamily("Consolas, MS Gothic"), FontSize = 13,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, BorderThickness = new Thickness(0),
         };
-        new Window
-        {
-            Title = $"加工 CSV － 梁 {_beam.Code}" + (_dirty ? "（未保存の変更を含む）" : ""), Content = box, Width = 520, Height = 620,
-            Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        }.Show();
+        var w = Dialogs.Create($"加工 CSV － 梁 {_beam.Code}" + (_dirty ? "（未保存の変更を含む）" : ""), box, Window.GetWindow(this), resizable: true);
+        w.Width = 520;
+        w.Height = 620;
+        w.Show();
     }
 
     private void Csv_Click(object sender, RoutedEventArgs e)

@@ -5,9 +5,9 @@ using JwSteel.Data;
 
 namespace JwSteel.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 {
-    private sealed record NavItem(string Title, Func<UserControl> Create)
+    private sealed record NavItem(string Title, Wpf.Ui.Controls.SymbolRegular Icon, Func<UserControl> Create)
     {
         public override string ToString() => Title;
     }
@@ -22,12 +22,12 @@ public partial class MainWindow : Window
         if (ui.WindowWidth >= MinWidth && ui.WindowHeight >= MinHeight) { Width = ui.WindowWidth; Height = ui.WindowHeight; }
         Nav.ItemsSource = new[]
         {
-            new NavItem("工事", () => new ProjectsPage()),
-            new NavItem("顧客", () => new CustomersPage()),
-            new NavItem("基礎データ", () => new MaterialsPage()),
-            new NavItem("予算", () => new BudgetPage()),
-            new NavItem("設定", () => new SettingsPage()),
-            new NavItem("ログ", () => new LogPage()),
+            new NavItem("工事", Wpf.Ui.Controls.SymbolRegular.Building24, () => new ProjectsPage()),
+            new NavItem("顧客", Wpf.Ui.Controls.SymbolRegular.People24, () => new CustomersPage()),
+            new NavItem("基礎データ", Wpf.Ui.Controls.SymbolRegular.Database24, () => new MaterialsPage()),
+            new NavItem("予算", Wpf.Ui.Controls.SymbolRegular.Calculator24, () => new BudgetPage()),
+            new NavItem("設定", Wpf.Ui.Controls.SymbolRegular.Settings24, () => new SettingsPage()),
+            new NavItem("ログ", Wpf.Ui.Controls.SymbolRegular.DocumentText24, () => new LogPage()),
         };
         Closing += (_, _) =>
         {

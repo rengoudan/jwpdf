@@ -1,6 +1,7 @@
 <UserControl x:Class="JwSteel.App.Pages.ProjectsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -10,7 +11,7 @@
             <RowDefinition Height="4*" MinHeight="160"/>
         </Grid.RowDefinitions>
         <WrapPanel Margin="0,0,0,8">
-            <Button Content="＋ 工事を追加" Style="{StaticResource Primary}" Click="AddProject_Click"/>
+            <ui:Button Content="＋ 工事を追加" Appearance="Primary" Click="AddProject_Click"/>
             <Button Content="編集" Click="EditProject_Click"/>
             <Button Content="図面を取り込む" Click="Import_Click"/>
             <Button Content="一括出力" Click="ExportAll_Click"/>
@@ -30,8 +31,8 @@
             <Button Content="削除" Style="{StaticResource Danger}" Click="DeleteProject_Click"/>
             <TextBox x:Name="Search" Width="180" Margin="12,0,0,0" TextChanged="Search_TextChanged" ToolTip="工事名・顧客名で絞り込み"/>
         </WrapPanel>
-        <DataGrid x:Name="Projects" Grid.Row="1" IsReadOnly="True" SelectionMode="Single" SelectionChanged="Projects_SelectionChanged" MouseDoubleClick="Projects_DoubleClick">
-            <DataGrid.Columns>
+        <ui:DataGrid x:Name="Projects" Grid.Row="1" IsReadOnly="True" SelectionMode="Single" SelectionChanged="Projects_SelectionChanged" MouseDoubleClick="Projects_DoubleClick">
+            <ui:DataGrid.Columns>
                 <DataGridTextColumn Header="工事名" Binding="{Binding Name}" Width="2*"/>
                 <DataGridTextColumn Header="状態" Binding="{Binding Status}" Width="90"/>
                 <DataGridTextColumn Header="顧客名" Binding="{Binding Customer}" Width="*"/>
@@ -44,13 +45,13 @@
                 <DataGridTextColumn Header="BG" Binding="{Binding BG}" Width="60"/>
                 <DataGridTextColumn Header="建設現場住所" Binding="{Binding Address}" Width="2*"/>
                 <DataGridTextColumn Header="作成日" Binding="{Binding Created}" Width="100"/>
-            </DataGrid.Columns>
-        </DataGrid>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
         <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="Transparent"/>
         <DockPanel Grid.Row="3" Margin="0,2,0,8">
             <TextBlock x:Name="FloorTitle" Style="{StaticResource H1}" Text="階" Margin="0,0,16,0"/>
             <WrapPanel>
-                <Button Content="開く" Style="{StaticResource Primary}" Click="OpenFloor_Click"/>
+                <ui:Button Content="開く" Appearance="Primary" Click="OpenFloor_Click"/>
                 <Button Content="要確認の梁" Click="OpenCheck_Click"/>
                 <Button Content="梁 JW 出力" Click="BeamJww_Click"/>
                 <Button Content="番付図 上 JW" Click="TopJww_Click"/>
@@ -63,8 +64,8 @@
                 <Button Content="削除" Style="{StaticResource Danger}" Click="DeleteFloor_Click"/>
             </WrapPanel>
         </DockPanel>
-        <DataGrid x:Name="Floors" Grid.Row="4" IsReadOnly="True" SelectionMode="Single" MouseDoubleClick="Floors_DoubleClick">
-            <DataGrid.Columns>
+        <ui:DataGrid x:Name="Floors" Grid.Row="4" IsReadOnly="True" SelectionMode="Single" MouseDoubleClick="Floors_DoubleClick">
+            <ui:DataGrid.Columns>
                 <DataGridTextColumn Header="階" Binding="{Binding Name}" Width="*"/>
                 <DataGridTextColumn Header="状態" Binding="{Binding State}" Width="2*">
                     <DataGridTextColumn.ElementStyle>
@@ -87,8 +88,8 @@
                 <DataGridTextColumn Header="単柱" Binding="{Binding SinglePillars}" Width="60"/>
                 <DataGridTextColumn Header="B" Binding="{Binding B}" Width="50"/>
                 <DataGridTextColumn Header="BG" Binding="{Binding BG}" Width="50"/>
-                <DataGridTextColumn Header="CSV 出力回数" Binding="{Binding Exports}" Width="100"/>
-            </DataGrid.Columns>
-        </DataGrid>
+                <DataGridTextColumn Header="CSV 出力回数" Binding="{Binding Exports}" Width="120"/>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
     </Grid>
 </UserControl>

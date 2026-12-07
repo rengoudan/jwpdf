@@ -1,6 +1,7 @@
 <UserControl x:Class="JwSteel.App.Controls.ParseProcessView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:c="clr-namespace:JwSteel.App.Controls">
     <DockPanel>
         <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
@@ -43,9 +44,9 @@
                     <RadioButton x:Name="StepsTab" Content="解析の手順" GroupName="ParseTable" Checked="Tab_Checked"
                                  ToolTip="決まった設定での解析の各ステップ。行を押すと、そのステップが終わった時点の図形を表示します"/>
                 </StackPanel>
-                <ListView x:Name="Roles" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}"
+                <ui:ListView x:Name="Roles" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}"
                           PreviewMouseLeftButtonUp="Roles_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListView.View>
+                    <ui:ListView.View>
                         <GridView AllowsColumnReorder="False">
                             <GridViewColumn Header="項目" Width="118">
                                 <GridViewColumn.CellTemplate>
@@ -66,23 +67,23 @@
                                 </GridViewColumn.CellTemplate>
                             </GridViewColumn>
                         </GridView>
-                    </ListView.View>
-                </ListView>
-                <ListView x:Name="Steps" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}" Height="300" Visibility="Collapsed"
+                    </ui:ListView.View>
+                </ui:ListView>
+                <ui:ListView x:Name="Steps" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}" Height="300" Visibility="Collapsed"
                           PreviewMouseLeftButtonUp="Steps_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
+                    <ui:ListView.ItemContainerStyle>
+                        <Style TargetType="ui:ListViewItem" BasedOn="{StaticResource {x:Type ui:ListViewItem}}">
                             <Setter Property="Foreground" Value="{Binding Brush}"/>
                         </Style>
-                    </ListView.ItemContainerStyle>
-                    <ListView.View>
+                    </ui:ListView.ItemContainerStyle>
+                    <ui:ListView.View>
                         <GridView AllowsColumnReorder="False">
                             <GridViewColumn Header="状態" Width="96" DisplayMemberBinding="{Binding State}"/>
                             <GridViewColumn Header="処理" Width="150" DisplayMemberBinding="{Binding Name}"/>
                             <GridViewColumn Header="結果" Width="172" DisplayMemberBinding="{Binding Result}"/>
                         </GridView>
-                    </ListView.View>
-                </ListView>
+                    </ui:ListView.View>
+                </ui:ListView>
                 <TextBlock DockPanel.Dock="Top" Text="解析の過程" Margin="2,8,0,4" Foreground="{StaticResource Muted}"/>
                 <ListBox x:Name="Log" BorderBrush="{StaticResource Border}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" MouseLeave="Log_MouseLeave">

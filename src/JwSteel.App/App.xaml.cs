@@ -20,6 +20,9 @@ public partial class App : Application
         ExcelExporter.TemplateDirectory = templates;
         AppLog.Info("起動");
 
+        // 配色：これまでの青をアクセント色として使う（テーマはライト固定）
+        Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(0x1F, 0x6F, 0xEB), Wpf.Ui.Appearance.ApplicationTheme.Light);
+
         string? error = Services.Connect();
         var window = new MainWindow();
         Services.Shell = window;
@@ -35,7 +38,9 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         AppLog.Error("未処理の例外", e.Exception);
-        MessageBox.Show("予期しないエラーが発生しました。\n" + e.Exception.GetBaseException().Message, "エラー", MessageBoxButton.OK, MessageBoxImage.Error);
+        string message = "予期しないエラーが発生しました。\n" + e.Exception.GetBaseException().Message;
+        try { Dialogs.Ask(MainWindow, message, "エラー", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch { MessageBox.Show(message, "エラー", MessageBoxButton.OK, MessageBoxImage.Error); } // 画面を作れない時は標準のメッセージで知らせる
         e.Handled = true;
     }
 
