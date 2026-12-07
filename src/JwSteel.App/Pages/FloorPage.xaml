@@ -13,14 +13,56 @@
             <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <ComboBox x:Name="SheetBox" Width="170" Margin="0,0,8,0" SelectionChanged="Sheet_SelectionChanged"/>
                 <Button Content="全体表示" Click="Fit_Click"/>
-                <ToggleButton x:Name="RangeButton" Content="範囲選択" Padding="12,5" Margin="0,0,8,0" VerticalAlignment="Center" Click="Range_Click"
-                              ToolTip="ドラッグで範囲を囲んで梁を選び、Enter で工区をまとめて設定（Esc で解除・終了）"/>
-                <CheckBox x:Name="ZoneColor" Content="工区色" VerticalAlignment="Center" Margin="0,0,10,0" Click="ZoneColor_Click"
-                          ToolTip="梁を工区の色で表示し、凡例を出す"/>
                 <Button Content="梁 JW 出力" Click="BeamJww_Click"/>
                 <Button Content="表示中の図を JW 出力" Click="SheetJww_Click"/>
                 <Button Content="梁製造 CSV" Click="Csv_Click"/>
                 <Button Content="ブレース Excel" Click="BraceExcel_Click"/>
+            </WrapPanel>
+            <!-- 表示の切替：プリセット・レイヤー・梁番号の検索・要確認の梁へ移動・範囲選択 -->
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <WrapPanel.Resources>
+                    <Style x:Key="Sep" TargetType="Rectangle">
+                        <Setter Property="Width" Value="1"/>
+                        <Setter Property="Height" Value="20"/>
+                        <Setter Property="Fill" Value="{StaticResource Border}"/>
+                        <Setter Property="Margin" Value="10,0,12,0"/>
+                        <Setter Property="VerticalAlignment" Value="Center"/>
+                    </Style>
+                </WrapPanel.Resources>
+                <TextBlock Text="表示" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <ToggleButton x:Name="PresetStandard" Content="標準" Padding="12,5" Margin="0,0,2,0" Click="Preset_Click"
+                              ToolTip="梁・穴・柱・金物・連結・寸法をすべて表示"/>
+                <ToggleButton x:Name="PresetZone" Content="工区" Padding="12,5" Margin="0,0,2,0" Click="Preset_Click"
+                              ToolTip="梁を工区の色で表示し、凡例を出す（穴・金物・連結・寸法は隠す）"/>
+                <ToggleButton x:Name="PresetHardware" Content="金物" Padding="12,5" Margin="0,0,2,0" Click="Preset_Click"
+                              ToolTip="穴・金物（B / BG）・追加穴・連結を表示（寸法・中心線は隠す）"/>
+                <ToggleButton x:Name="PresetDimension" Content="寸法" Padding="12,5" Margin="0,0,8,0" Click="Preset_Click"
+                              ToolTip="梁と通り芯の寸法を表示（穴・金物・連結は隠す）"/>
+                <TextBlock x:Name="CustomMark" Text="カスタム" VerticalAlignment="Center" Foreground="{StaticResource Muted}"
+                           ToolTip="レイヤーを個別に切り替えた状態"/>
+                <Rectangle Style="{StaticResource Sep}"/>
+                <ToggleButton x:Name="LayerButton" Content="レイヤー ▾" Padding="12,5" Margin="0" ToolTip="表示する図形を個別に切り替える"/>
+                <Popup x:Name="LayerPopup" PlacementTarget="{Binding ElementName=LayerButton}" Placement="Bottom" VerticalOffset="4"
+                       StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+                       IsOpen="{Binding IsChecked, ElementName=LayerButton, Mode=TwoWay}" Opened="LayerPopup_Opened" Closed="LayerPopup_Closed">
+                    <Border Background="White" BorderBrush="{StaticResource Border}" BorderThickness="1" CornerRadius="6" Padding="14,10,6,10" Margin="0,0,8,8">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.2"/>
+                        </Border.Effect>
+                        <StackPanel x:Name="LayerList"/>
+                    </Border>
+                </Popup>
+                <Rectangle Style="{StaticResource Sep}"/>
+                <ui:TextBox x:Name="SearchBox" Width="170" PlaceholderText="梁番号で検索（Enter で次へ）" VerticalAlignment="Center"
+                            TextChanged="Search_TextChanged" PreviewKeyDown="Search_KeyDown"
+                            ToolTip="梁番号の一部を入力すると、一致する梁を選んで表示します。Enter で 1 本ずつ次へ（Shift＋Enter で前へ）、Esc で消去"/>
+                <Rectangle Style="{StaticResource Sep}"/>
+                <TextBlock x:Name="CheckLabel" Text="要確認 なし" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button x:Name="CheckPrev" Content="◀" Margin="0,0,2,0" Click="CheckPrev_Click" ToolTip="前の要確認の梁へ"/>
+                <Button x:Name="CheckNext" Content="▶" Margin="0" Click="CheckNext_Click" ToolTip="次の要確認の梁へ"/>
+                <Rectangle Style="{StaticResource Sep}"/>
+                <ToggleButton x:Name="RangeButton" Content="範囲選択" Padding="12,5" Margin="0" VerticalAlignment="Center" Click="Range_Click"
+                              ToolTip="ドラッグで範囲を囲んで梁を選び、Enter で工区をまとめて設定（Esc で解除・終了）"/>
             </WrapPanel>
             <TextBlock x:Name="Summary" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
             <Border BorderBrush="{StaticResource Border}" BorderThickness="1" Background="White">

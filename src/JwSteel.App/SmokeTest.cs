@@ -123,8 +123,30 @@ public static class SmokeTest
                 log.Add("zones saved: " + string.Join(" ", saved.GroupBy(b => b.Zone == "" ? "未設定" : b.Zone).OrderBy(g => g.Key).Select(g => $"{g.Key}={g.Count()}")));
             }
 
+            // 表示の切替（プリセット・レイヤー）、梁番号の検索、要確認の梁へ移動
+            {
+                string[] names = { "standard", "zone", "hardware", "dimension" };
+                for (int i = 1; i < 4; i++)
+                {
+                    floorPage.SelectPreset(i);
+                    await ShotAsync(w, outDir, "02c-view-" + names[i], 300);
+                }
+                floorPage.SelectPreset(0);
+                floorPage.LayerButton.IsChecked = true;
+                await ShotAsync(w, outDir, "02d-view-layers", 400);
+                floorPage.LayerButton.IsChecked = false;
+                string code = (await ExportService.LoadModelAsync(project, floor.Id))!.Beams.Select(b => b.Code).First(c => c.Length > 0);
+                floorPage.Search(code);
+                await ShotAsync(w, outDir, "02e-search", 300);
+                floorPage.Search("");
+                floorPage.StepCheck(+1);
+                await ShotAsync(w, outDir, "02f-check-next", 300);
+                log.Add($"view: search \"{code}\" selected {floorPage.Beams.SelectedItems.Count}, check label \"{floorPage.CheckLabel.Text}\"");
+                floorPage.Canvas.Fit();
+            }
+
             var model = (await ExportService.LoadModelAsync(project, floor.Id))!;
-            var beam = model.Beams.Where(b => b.IsAxisAligned && b.Columns.Count >= 4).OrderByDescending(b => b.Length).First();
+            var beam =model.Beams.Where(b => b.IsAxisAligned && b.Columns.Count >= 4).OrderByDescending(b => b.Length).First();
             var beamPage = new BeamPage(project, model, model.Beams, beam);
             w.Push(beamPage, "梁");
             await ShotAsync(w, outDir, "03-beam");

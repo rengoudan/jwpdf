@@ -104,6 +104,9 @@ public partial class FloorPage : UserControl, IRefreshable
         Canvas.WorldMouseUp += Canvas_MouseUp;
         Canvas.KeyDown += Canvas_KeyDown;
         Canvas.Overlay = DrawOverlay;
+        Canvas.Filter = IsShown;
+        BuildLayerList();
+        UpdateShowUi();
         Loaded += (_, _) => { if (_model == null) Ui.Run(RefreshAsync); };
     }
 
@@ -121,6 +124,8 @@ public partial class FloorPage : UserControl, IRefreshable
         _range.Clear();
         foreach (var b in _model.Beams.Where(b => ranged.Contains(b.Id))) _range.Add(b);
         ApplyFilter(selected);
+        _checkIndex = -1;
+        UpdateCheckLabel();
         var d = FloorDrawing.Build(_model, Sheet);
         if (first) Canvas.Source = d; else Canvas.Replace(d);
         var m = _model;
@@ -200,10 +205,10 @@ public partial class FloorPage : UserControl, IRefreshable
 
     private void DrawOverlay(DrawingContext dc, Func<double, double, Point> toScreen, double zoom)
     {
-        if (ZoneColor.IsChecked == true) DrawZoneColors(dc, toScreen);
+        if (ZoneOn) DrawZoneColors(dc, toScreen);
         DrawSelection(dc, toScreen, zoom);
         DrawRange(dc, toScreen);
-        if (ZoneColor.IsChecked == true) DrawZoneLegend(dc);
+        if (ZoneOn) DrawZoneLegend(dc);
     }
 
     private void DrawSelection(DrawingContext dc, Func<double, double, Point> toScreen, double zoom)
@@ -232,6 +237,198 @@ public partial class FloorPage : UserControl, IRefreshable
     private void Beams_CellEditEnding(object sender, DataGridCellEditEndingEventArgs e) =>
         Dispatcher.BeginInvoke(new Action(() => Canvas.Replace(FloorDrawing.Build(_model!, Sheet))), System.Windows.Threading.DispatcherPriority.Background);
 
+    // ------------------------------------------------------------------ 表示の切替（プリセット・レイヤー）
+    //
+    // 図の上のツールバーで、表示する図形を切り替える。
+    // ・プリセット（標準／工区／金物／寸法）＝よく使う組み合わせ。レイヤーを個別に変えて、どれとも違えば「カスタム」
+    // ・切り替えは画面の表示だけ（JW 出力には影響しない）。画面を開き直しても、アプリを閉じるまでは同じ表示
+
+    [Flags]
+    private enum Show
+    {
+        None = 0, Beam = 1, Code = 2, Hole = 4, CenterLine = 8, Pillar = 16, PillarName = 32, DownPillar = 64, Cutting = 128,
+        LinkPart = 256, AddedHole = 512, Brace = 1024, Dimension = 2048, Zone = 4096,
+
+        Standard = Beam | Code | Hole | CenterLine | Pillar | PillarName | DownPillar | Cutting | LinkPart | AddedHole | Brace | Dimension,
+        ZoneView = Beam | Code | Pillar | Cutting | Zone,
+        HardwareView = Beam | Code | Hole | Pillar | DownPillar | Cutting | LinkPart | AddedHole | Brace,
+        DimensionView = Beam | Code | CenterLine | Pillar | PillarName | Dimension,
+    }
+
+    private static readonly (Show Flag, string Name)[] LayerNames =
+    {
+        (Show.Beam, "梁"), (Show.Code, "梁番号"), (Show.Hole, "穴"), (Show.CenterLine, "中心線"),
+        (Show.Pillar, "柱"), (Show.PillarName, "柱の符号"), (Show.DownPillar, "下階柱"), (Show.Cutting, "切断位置"),
+        (Show.LinkPart, "金物（B / BG・VPL）"), (Show.AddedHole, "追加穴"), (Show.Brace, "連結（ブレース）"),
+        (Show.Dimension, "寸法"), (Show.Zone, "工区の色"),
+    };
+
+    private static Show _lastShow = Show.Standard;
+    private Show _show = _lastShow;
+    private readonly List<(Show Flag, CheckBox Box)> _layerBoxes = new();
+
+    private bool ZoneOn => (_show & Show.Zone) != 0;
+
+    /// <summary>図形がどのレイヤーのものか（None = 常に表示）。</summary>
+    private static Show KindOf(DrawItem it) => it switch
+    {
+        DrawDim { Tag: Brace } => Show.Brace,
+        DrawDim { Layer: DrawLayer.None } => Show.Dimension,
+        _ => it.Layer switch
+        {
+            DrawLayer.Beam => it is DrawCircle ? Show.Hole : it.Tag == null ? Show.CenterLine : Show.Beam,
+            DrawLayer.Text => it.Tag is Beam ? Show.Code : Show.PillarName,
+            DrawLayer.Pillar => Show.Pillar,
+            DrawLayer.DownPillar => Show.DownPillar,
+            DrawLayer.Cutting => Show.Cutting,
+            DrawLayer.LinkPart => Show.LinkPart,
+            DrawLayer.AddedHole => Show.AddedHole,
+            _ => Show.None,
+        },
+    };
+
+    private bool IsShown(DrawItem it)
+    {
+        var kind = KindOf(it);
+        return kind == Show.None || (_show & kind) != 0;
+    }
+
+    private void BuildLayerList()
+    {
+        foreach (var (flag, name) in LayerNames)
+        {
+            var box = new CheckBox { Content = name, Tag = flag, Margin = new Thickness(0, 1, 0, 1) };
+            box.Click += (_, _) => SetShow(box.IsChecked == true ? _show | flag : _show & ~flag);
+            if (flag == Show.Zone) LayerList.Children.Add(new Separator { Margin = new Thickness(0, 4, 8, 4) });
+            LayerList.Children.Add(box);
+            _layerBoxes.Add((flag, box));
+        }
+    }
+
+    private void SetShow(Show show)
+    {
+        _show = _lastShow = show;
+        UpdateShowUi();
+        Canvas.InvalidateVisual();
+    }
+
+    private void UpdateShowUi()
+    {
+        PresetStandard.IsChecked = _show == Show.Standard;
+        PresetZone.IsChecked = _show == Show.ZoneView;
+        PresetHardware.IsChecked = _show == Show.HardwareView;
+        PresetDimension.IsChecked = _show == Show.DimensionView;
+        bool custom = _show is not (Show.Standard or Show.ZoneView or Show.HardwareView or Show.DimensionView);
+        CustomMark.FontWeight = custom ? FontWeights.SemiBold : FontWeights.Normal;
+        CustomMark.Opacity = custom ? 1 : 0.5;
+        foreach (var (flag, box) in _layerBoxes) box.IsChecked = (_show & flag) != 0;
+    }
+
+    private void Preset_Click(object sender, RoutedEventArgs e) => SetShow(
+        ReferenceEquals(sender, PresetZone) ? Show.ZoneView
+        : ReferenceEquals(sender, PresetHardware) ? Show.HardwareView
+        : ReferenceEquals(sender, PresetDimension) ? Show.DimensionView : Show.Standard);
+
+    /// <summary>プリセットを選ぶ（動作確認用。0 標準・1 工区・2 金物・3 寸法）。</summary>
+    internal void SelectPreset(int index) =>
+        Preset_Click(new[] { PresetStandard, PresetZone, PresetHardware, PresetDimension }[index], new RoutedEventArgs());
+
+    // 開いている間はボタンを押せなくする（外を押すと閉じるので、ボタンを押すと閉じてすぐ開き直してしまう）
+    private void LayerPopup_Opened(object? sender, EventArgs e) => LayerButton.IsHitTestVisible = false;
+    private void LayerPopup_Closed(object? sender, EventArgs e) => LayerButton.IsHitTestVisible = true;
+
+    // ------------------------------------------------------------------ 梁へ移動（梁番号の検索・要確認の梁）
+
+    /// <summary>梁を表で選び、図をその梁の位置へ移動する。</summary>
+    private void GoTo(IReadOnlyList<BeamRow> rows)
+    {
+        if (rows.Count == 0) return;
+        if (Beams.ItemsSource is List<BeamRow> shown && rows.Any(r => !shown.Contains(r)))
+        {
+            OnlyCheck.IsChecked = false;
+            OnlyEdited.IsChecked = false;
+            ApplyFilter(new HashSet<string>());
+        }
+        _syncing = true;
+        Beams.SelectedItems.Clear();
+        foreach (var r in rows) Beams.SelectedItems.Add(r);
+        _syncing = false;
+        Beams.ScrollIntoView(rows[0]);
+        var pts = rows.SelectMany(r => new[] { r.Beam.TopLeft, r.Beam.TopRight, r.Beam.BottomRight, r.Beam.BottomLeft }).ToList();
+        // 1 本だけなら周りも見えるように広く取る
+        Canvas.ZoomTo(pts.Min(p => p.X), pts.Min(p => p.Y), pts.Max(p => p.X), pts.Max(p => p.Y), rows.Count == 1 ? 1.0 : 0.15);
+    }
+
+    private int _foundIndex = -1;
+
+    private List<BeamRow> FindBeams()
+    {
+        string q = SearchBox.Text.Trim();
+        return q.Length == 0 ? new() : _rows.Where(r => r.Code.Contains(q, StringComparison.OrdinalIgnoreCase)).OrderBy(r => r.Code, StringComparer.Ordinal).ToList();
+    }
+
+    private void Search_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_model == null) return;
+        _foundIndex = -1;
+        string q = SearchBox.Text.Trim();
+        if (q.Length == 0) { Ui.Status(""); return; }
+        var found = FindBeams();
+        if (found.Count == 0) { Ui.Status($"「{q}」を含む梁番号はありません。"); return; }
+        GoTo(found);
+        Ui.Status(found.Count == 1 ? $"梁 {found[0].Code}" : $"「{q}」：{found.Count} 本　Enter で 1 本ずつ表示（Shift＋Enter で前へ）");
+    }
+
+    private void Search_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            SearchBox.Text = "";
+        }
+        else if (e.Key is Key.Enter or Key.Return)
+        {
+            e.Handled = true;
+            var found = FindBeams();
+            if (found.Count == 0) return;
+            bool back = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+            _foundIndex = _foundIndex < 0 ? (back ? found.Count - 1 : 0) : (_foundIndex + (back ? -1 : 1) + found.Count) % found.Count;
+            GoTo(new[] { found[_foundIndex] });
+            Ui.Status($"梁 {found[_foundIndex].Code}（{_foundIndex + 1}/{found.Count}）");
+        }
+    }
+
+    /// <summary>梁番号で検索する（動作確認用。入力と同じ処理）。</summary>
+    internal void Search(string text) => SearchBox.Text = text;
+
+    private int _checkIndex = -1;
+    private static readonly Brush CheckNone = MakeBrush(0x2E, 0x7D, 0x32);
+    private static readonly Brush CheckSome = MakeBrush(0xC6, 0x28, 0x28);
+    private static Brush MakeBrush(byte r, byte g, byte b) { var br = new SolidColorBrush(Color.FromRgb(r, g, b)); br.Freeze(); return br; }
+
+    private void UpdateCheckLabel()
+    {
+        int n = _rows.Count(r => r.NeedsCheck);
+        CheckLabel.Text = n == 0 ? "要確認 なし" : _checkIndex >= 0 ? $"要確認 {_checkIndex + 1}/{n}" : $"要確認 {n} 本";
+        CheckLabel.Foreground = n == 0 ? CheckNone : CheckSome;
+        CheckPrev.IsEnabled = CheckNext.IsEnabled = n > 0;
+    }
+
+    private void CheckPrev_Click(object sender, RoutedEventArgs e) => StepCheck(-1);
+    private void CheckNext_Click(object sender, RoutedEventArgs e) => StepCheck(+1);
+
+    /// <summary>次（前）の要確認の梁へ移動する（図の左上から右下への順）。</summary>
+    internal void StepCheck(int step)
+    {
+        var list = _rows.Where(r => r.NeedsCheck).OrderByDescending(r => Math.Round(CenterOf(r.Beam).Y, 3)).ThenBy(r => CenterOf(r.Beam).X).ToList();
+        if (list.Count == 0) return;
+        _checkIndex = _checkIndex < 0 || _checkIndex >= list.Count ? (step < 0 ? list.Count - 1 : 0) : (_checkIndex + step + list.Count) % list.Count;
+        var row = list[_checkIndex];
+        GoTo(new[] { row });
+        UpdateCheckLabel();
+        Ui.Status($"要確認 {_checkIndex + 1}/{list.Count}：梁 {row.Code}　{row.State}");
+    }
+
     // ------------------------------------------------------------------ 範囲選択（工区をまとめて設定）
     //
     // 工区は図面の一定の範囲ごとに決まるので、範囲で梁をまとめて選ぶ。
@@ -259,8 +456,6 @@ public partial class FloorPage : UserControl, IRefreshable
         Canvas.InvalidateVisual();
         Ui.Status(on ? "範囲選択：ドラッグで範囲を囲んで梁を選び、Enter で工区を設定します。" : "");
     }
-
-    private void ZoneColor_Click(object sender, RoutedEventArgs e) => Canvas.InvalidateVisual();
 
     private void Canvas_MouseMove(object? sender, WorldMouseEventArgs e)
     {
@@ -364,8 +559,7 @@ public partial class FloorPage : UserControl, IRefreshable
         await Services.Store.LogAsync("梁", $"{_project.ProjectName} / {_model?.FloorName}: 梁 {beams.Count} 本の工区を{name}に設定", _floorId);
 
         _range.Clear();
-        ZoneColor.IsChecked = true; // 設定した結果が図で見えるように
-        Canvas.InvalidateVisual();
+        SetShow(_show | Show.Zone); // 設定した結果が図で見えるように
         Ui.Status($"梁 {beams.Count} 本の工区を{name}に設定しました。" + (overwritten > 0 ? $"（うち {overwritten} 本は別の工区から変更）" : ""));
     }
 

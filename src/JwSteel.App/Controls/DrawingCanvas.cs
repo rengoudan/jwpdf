@@ -40,6 +40,15 @@ public sealed class DrawingCanvas : FrameworkElement
     /// <summary>図形の上に重ねて描くもの（選択枠など）。引数は描画先と「図面→画面」の変換。</summary>
     public Action<DrawingContext, Func<double, double, Point>, double>? Overlay { get; set; }
 
+    private Func<DrawItem, bool>? _filter;
+
+    /// <summary>表示する図形を絞る（false の図形は描かず、クリックの対象にもしない）。null なら全部表示。</summary>
+    public Func<DrawItem, bool>? Filter
+    {
+        get => _filter;
+        set { _filter = value; InvalidateVisual(); }
+    }
+
     public DrawingCanvas()
     {
         ClipToBounds = true;
@@ -131,8 +140,10 @@ public sealed class DrawingCanvas : FrameworkElement
         double maxY = _originY, minY = _originY - ActualHeight / _zoom;
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
+        var filter = _filter;
         foreach (var item in d.Items)
         {
+            if (filter != null && !filter(item)) continue;
             bool hi = item.Tag != null && _highlight.Contains(item.Tag);
             switch (item)
             {
@@ -233,7 +244,7 @@ public sealed class DrawingCanvas : FrameworkElement
         object? found = null;
         foreach (var item in d.Items)
         {
-            if (item.Tag == null) continue;
+            if (item.Tag == null || (_filter != null && !_filter(item))) continue;
             double dist = item switch
             {
                 DrawLine l => SegmentDistance(w.X, w.Y, l.X1, l.Y1, l.X2, l.Y2),
