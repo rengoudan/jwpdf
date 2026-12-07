@@ -1,0 +1,56 @@
+<UserControl x:Class="JwSteel.App.Pages.BudgetPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="420"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel>
+            <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="0,0,0,8">
+                <Border Style="{StaticResource Card}" Margin="0,0,6,0"><StackPanel><TextBlock Text="予算の数" Foreground="{StaticResource Muted}"/><TextBlock x:Name="KpiCount" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,6,0"><StackPanel><TextBlock Text="合計金額" Foreground="{StaticResource Muted}"/><TextBlock x:Name="KpiTotal" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+                <Border Style="{StaticResource Card}"><StackPanel><TextBlock Text="未作成の工事" Foreground="{StaticResource Muted}"/><TextBlock x:Name="KpiPending" FontSize="20" FontWeight="SemiBold"/></StackPanel></Border>
+            </UniformGrid>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button Content="＋ 予算を作成" Style="{StaticResource Primary}" Click="Create_Click"/>
+                <Button Content="EXCEL 出力" Click="Excel_Click"/>
+                <Button Content="削除" Style="{StaticResource Danger}" Click="Delete_Click"/>
+            </WrapPanel>
+            <DataGrid x:Name="Budgets" IsReadOnly="True" SelectionMode="Single" SelectionChanged="Budgets_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="工事名" Binding="{Binding ProjectName}" Width="*"/>
+                    <DataGridTextColumn Header="金額" Binding="{Binding Amount, StringFormat=#\,0}" Width="110"/>
+                    <DataGridTextColumn Header="作成日" Binding="{Binding CreatedAt, StringFormat=yyyy/MM/dd}" Width="100"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+        <DockPanel Grid.Column="2">
+            <TextBlock x:Name="DetailTitle" DockPanel.Dock="Top" Text="明細" Style="{StaticResource H1}" Margin="0,0,0,8"/>
+            <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,8,0,0">
+                <WrapPanel>
+                    <TextBlock Text="名称" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ItemName" Width="150" Margin="0,0,10,0"/>
+                    <TextBlock Text="型番" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ItemModel" Width="130" Margin="0,0,10,0"/>
+                    <TextBlock Text="数量" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ItemNumber" Width="60" Margin="0,0,10,0"/>
+                    <TextBlock Text="単位" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ItemUnit" Width="50" Margin="0,0,10,0"/>
+                    <TextBlock Text="単価" Style="{StaticResource FieldLabel}"/><TextBox x:Name="ItemPrice" Width="80" Margin="0,0,10,0"/>
+                    <Button Content="明細を追加" Click="AddItem_Click"/>
+                    <Button Content="選択した明細を削除" Style="{StaticResource Danger}" Click="DeleteItem_Click"/>
+                </WrapPanel>
+            </Border>
+            <DataGrid x:Name="Items" IsReadOnly="True" SelectionMode="Single">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="2*"/>
+                    <DataGridTextColumn Header="型番・規格" Binding="{Binding ModelParameter}" Width="2*"/>
+                    <DataGridTextColumn Header="分類" Binding="{Binding MaterialTypeName}" Width="*"/>
+                    <DataGridTextColumn Header="数量" Binding="{Binding Number, StringFormat=0.###}" Width="80"/>
+                    <DataGridTextColumn Header="単位" Binding="{Binding UnitName}" Width="60"/>
+                    <DataGridTextColumn Header="単価" Binding="{Binding UnitPrice, StringFormat=#\,0.##}" Width="90"/>
+                    <DataGridTextColumn Header="金額" Binding="{Binding Amount, StringFormat=#\,0}" Width="110"/>
+                    <DataGridTextColumn Header="由来" Binding="{Binding Origin}" Width="90"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

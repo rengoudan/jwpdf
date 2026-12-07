@@ -1,0 +1,28 @@
+<UserControl x:Class="JwSteel.App.Pages.BeamListPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="Excel 出力" Style="{StaticResource Primary}" Click="Excel_Click"/>
+            <Button Content="工区を設定" Click="Zone_Click"/>
+            <Button Content="梁番号の一括付け直し" Click="Unify_Click"/>
+            <Button Content="更新" Click="Refresh_Click"/>
+            <TextBlock x:Name="Total" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{StaticResource Muted}"/>
+        </WrapPanel>
+        <DataGrid x:Name="Grid" IsReadOnly="True" SelectionMode="Extended">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="梁番号" Binding="{Binding Row.Code}" Width="120"/>
+                <DataGridTextColumn Header="本数" Binding="{Binding Row.Count}" Width="60"/>
+                <DataGridTextColumn Header="階ごとの本数" Binding="{Binding Floors}" Width="2*"/>
+                <DataGridTextColumn Header="長さ" Binding="{Binding Row.Length, StringFormat=0.#}" Width="80"/>
+                <DataGridTextColumn Header="芯々" Binding="{Binding Row.CoreLength, StringFormat=0.#}" Width="80"/>
+                <DataGridTextColumn Header="合計 (m)" Binding="{Binding Row.TotalMeters, StringFormat=0.###}" Width="90"/>
+                <DataGridTextColumn Header="端" Binding="{Binding Row.Ends}" Width="70"/>
+                <DataGridTextColumn Header="穴" Binding="{Binding Row.Holes}" Width="2*"/>
+                <DataGridTextColumn Header="工区" Binding="{Binding Row.Zone}" Width="70"/>
+                <DataGridTextColumn Header="材料" Binding="{Binding Row.Material}" Width="130"/>
+                <DataGridTextColumn Header="状態" Binding="{Binding Row.Status}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

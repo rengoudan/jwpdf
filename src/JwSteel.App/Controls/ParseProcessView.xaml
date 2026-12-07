@@ -1,0 +1,124 @@
+<UserControl x:Class="JwSteel.App.Controls.ParseProcessView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:JwSteel.App.Controls">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+            <ProgressBar x:Name="Bar" DockPanel.Dock="Right" Width="160" Height="12" IsIndeterminate="True" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatusText" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+        </DockPanel>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="240"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="440" MinWidth="280"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 左：図面の縮図 -->
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4" LastChildFill="False">
+                    <CheckBox x:Name="ShowShapes" Content="識別した図形を重ねる" IsChecked="True" Click="ShowShapes_Click"/>
+                    <CheckBox x:Name="ShowDims" Content="寸法" IsChecked="True" Click="ShowDims_Click"/>
+                    <TextBlock DockPanel.Dock="Right" Text="ホイール 拡大縮小・ドラッグ 移動・ダブルクリック 全体" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Border BorderBrush="{StaticResource Border}" BorderThickness="1" Background="White" ClipToBounds="True">
+                    <Grid>
+                        <c:PreviewCanvas x:Name="Preview"/>
+                        <Canvas IsHitTestVisible="False">
+                            <Border x:Name="Tip" Visibility="Collapsed" Background="#FFFFE1" BorderBrush="#767676" BorderThickness="1" Padding="6,3">
+                                <TextBlock x:Name="TipText" Foreground="Black"/>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+                </Border>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <!-- 右：色の割当 / 解析の手順、過程の記録 -->
+            <DockPanel Grid.Column="2">
+                <StackPanel x:Name="TableSwitch" DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,4" Visibility="Collapsed">
+                    <RadioButton x:Name="RolesTab" Content="色の割当" GroupName="ParseTable" Margin="0,0,14,0" Checked="Tab_Checked"
+                                 ToolTip="役割ごとに、推定・試行で決まった線色。行を押すとその色を縮図で強調します"/>
+                    <RadioButton x:Name="StepsTab" Content="解析の手順" GroupName="ParseTable" Checked="Tab_Checked"
+                                 ToolTip="決まった設定での解析の各ステップ。行を押すと、そのステップが終わった時点の図形を表示します"/>
+                </StackPanel>
+                <ListView x:Name="Roles" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}"
+                          PreviewMouseLeftButtonUp="Roles_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.View>
+                        <GridView AllowsColumnReorder="False">
+                            <GridViewColumn Header="項目" Width="118">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Rectangle Width="12" Height="12" Fill="{Binding Chip}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="色" Width="120" DisplayMemberBinding="{Binding ColorText}"/>
+                            <GridViewColumn Header="状態" Width="180">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding State}" Foreground="{Binding StateBrush}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <ListView x:Name="Steps" DockPanel.Dock="Top" SelectionMode="Single" BorderBrush="{StaticResource Border}" Height="300" Visibility="Collapsed"
+                          PreviewMouseLeftButtonUp="Steps_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Foreground" Value="{Binding Brush}"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View>
+                        <GridView AllowsColumnReorder="False">
+                            <GridViewColumn Header="状態" Width="96" DisplayMemberBinding="{Binding State}"/>
+                            <GridViewColumn Header="処理" Width="150" DisplayMemberBinding="{Binding Name}"/>
+                            <GridViewColumn Header="結果" Width="172" DisplayMemberBinding="{Binding Result}"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+                <TextBlock DockPanel.Dock="Top" Text="解析の過程" Margin="2,8,0,4" Foreground="{StaticResource Muted}"/>
+                <ListBox x:Name="Log" BorderBrush="{StaticResource Border}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" MouseLeave="Log_MouseLeave">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Focusable" Value="False"/>
+                            <EventSetter Event="MouseEnter" Handler="LogItem_MouseEnter"/>
+                            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="LogItem_Click"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="b" Background="{Binding Back}">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#F0F4FC"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="1,3,6,3">
+                                <Rectangle DockPanel.Dock="Left" Width="3" Fill="{Binding Bar}" Margin="0,1,6,1"/>
+                                <TextBlock Text="{Binding Text}" Foreground="{Binding Fore}" TextWrapping="Wrap" Margin="{Binding Indent}"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

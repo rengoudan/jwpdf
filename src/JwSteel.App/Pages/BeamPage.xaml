@@ -1,0 +1,113 @@
+<UserControl x:Class="JwSteel.App.Pages.BeamPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:JwSteel.App.Controls">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="3*" MinHeight="180"/>
+            <RowDefinition Height="6"/>
+            <RowDefinition Height="2*" MinHeight="200"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,8">
+            <WrapPanel DockPanel.Dock="Right">
+                <Button Content="◀ 前の梁" Click="Prev_Click"/>
+                <Button Content="次の梁 ▶" Click="Next_Click" Margin="0"/>
+            </WrapPanel>
+            <WrapPanel>
+                <Button x:Name="SaveButton" Content="保存" Style="{StaticResource Primary}" MinWidth="80" Click="Save_Click"/>
+                <Button Content="変更を破棄" Click="Revert_Click"/>
+                <Button Content="全体表示" Click="Fit_Click"/>
+                <Button Content="梁 JW 出力" Click="Jww_Click"/>
+                <Button Content="CSV を確認" Click="CsvPreview_Click"/>
+                <Button Content="CSV 出力（この梁）" Click="Csv_Click"/>
+                <TextBlock x:Name="Info" VerticalAlignment="Center" Margin="10,0,0,0" Foreground="{StaticResource Muted}"/>
+            </WrapPanel>
+        </DockPanel>
+        <Border Grid.Row="1" BorderBrush="{StaticResource Border}" BorderThickness="1" Background="White">
+            <Grid>
+                <c:DrawingCanvas x:Name="Canvas"/>
+                <TextBlock x:Name="Readout" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="6,2" Background="#EEFFFFFF" Foreground="#333"/>
+            </Grid>
+        </Border>
+        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" Background="Transparent"/>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="2*" MinWidth="330"/>
+            </Grid.ColumnDefinitions>
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock Text="穴の列" Style="{StaticResource H1}" Margin="0,0,14,0"/>
+                    <Button Content="−10" Click="Nudge_Click" Tag="-10" Padding="8,5"/>
+                    <Button Content="−1" Click="Nudge_Click" Tag="-1" Padding="8,5"/>
+                    <Button Content="＋1" Click="Nudge_Click" Tag="1" Padding="8,5"/>
+                    <Button Content="＋10" Click="Nudge_Click" Tag="10" Padding="8,5"/>
+                    <Button Content="列を削除" Style="{StaticResource Danger}" Click="DeleteColumn_Click"/>
+                    <Button Content="選択列を元に戻す" Click="RestoreColumn_Click"/>
+                    <Button Content="調整をすべて取り消す" Click="ClearAdjustments_Click"/>
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="11" Text="図：列をドラッグで移動（Ctrl で 5mm 刻み）・←→ で 1mm（Shift で 10mm）・Delete で削除"/>
+                </WrapPanel>
+                <DataGrid x:Name="Columns" SelectionMode="Single" SelectionChanged="Columns_SelectionChanged" PreviewKeyDown="Columns_PreviewKeyDown">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="#" Binding="{Binding No}" IsReadOnly="True" Width="36"/>
+                        <DataGridTextColumn Header="先端から (mm)" Binding="{Binding FromStart, StringFormat=0.#}" Width="110"/>
+                        <DataGridTextColumn Header="前の列から" Binding="{Binding Gap}" IsReadOnly="True" Width="90"/>
+                        <DataGridCheckBoxColumn Header="上フランジ" Binding="{Binding TopFlange, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                        <DataGridCheckBoxColumn Header="ウェブ" Binding="{Binding Web, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+                        <DataGridCheckBoxColumn Header="下フランジ" Binding="{Binding BottomFlange, UpdateSourceTrigger=PropertyChanged}" Width="80"/>
+                        <DataGridTextColumn Header="由来" Binding="{Binding Origin}" IsReadOnly="True" Width="80"/>
+                        <DataGridTextColumn Header="状態" Binding="{Binding State}" IsReadOnly="True" Width="*">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#B26A00"/></Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="手動で穴を追加" Style="{StaticResource H1}" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="先端から" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="PosBox" Width="80"/>
+                                <TextBlock Text="mm" Margin="4,0,12,0" VerticalAlignment="Center"/>
+                                <ComboBox x:Name="KindBox" Width="130"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <CheckBox x:Name="AddTop" Content="上フランジ" IsChecked="True"/>
+                                <CheckBox x:Name="AddWeb" Content="ウェブ"/>
+                                <CheckBox x:Name="AddBottom" Content="下フランジ" IsChecked="True"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="追加" Style="{StaticResource Primary}" MinWidth="70" Click="AddHole_Click"/>
+                                <ToggleButton x:Name="PickToggle" Content="図をクリックして追加" Padding="12,5"/>
+                                <Button Content="選択の 2穴/4穴 を切替" Click="ToggleKind_Click" Margin="6,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="RangeText" Foreground="{StaticResource Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,8,0,0">
+                        <StackPanel>
+                            <TextBlock Text="削除・無効になった調整" Style="{StaticResource H1}" Margin="0,0,0,6"/>
+                            <TextBlock x:Name="NoDeleted" Text="ありません" Foreground="{StaticResource Muted}"/>
+                            <ItemsControl x:Name="Deleted">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <Button DockPanel.Dock="Right" Content="元に戻す" Tag="{Binding}" Click="RestoreDeleted_Click" Margin="0" Padding="8,3"/>
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

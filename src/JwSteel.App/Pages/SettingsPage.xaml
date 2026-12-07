@@ -1,0 +1,88 @@
+<UserControl x:Class="JwSteel.App.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <Button Content="設定を保存" Style="{StaticResource Primary}" MinWidth="110" Click="Save_Click"/>
+            <TextBlock x:Name="PathText" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="10,0,0,0"/>
+        </WrapPanel>
+        <TabControl>
+            <TabItem Header="出力">
+                <StackPanel Margin="16" MaxWidth="760" HorizontalAlignment="Left">
+                    <TextBlock Text="出力フォルダ" Style="{StaticResource H1}" Margin="0,0,0,6"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="参照…" Margin="6,0,0,0" Click="BrowseExport_Click"/>
+                        <TextBox x:Name="ExportRoot"/>
+                    </DockPanel>
+                    <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,18"
+                               Text="工事ごとに「出力フォルダ\工事名\階\jww|csv|excel」を作って保存します（梁の加工図は jww\梁図）。工事に個別の作業フォルダを設定した場合はそちらを使います。"/>
+                    <TextBlock Text="3D 表示" Style="{StaticResource H1}" Margin="0,0,0,6"/>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="階の高さ (mm)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FloorHeight" Width="90"/>
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="加工 CSV">
+                <Grid x:Name="CsvGrid" Margin="16" HorizontalAlignment="Left" VerticalAlignment="Top">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition Width="120"/><ColumnDefinition Width="360"/></Grid.ColumnDefinitions>
+                </Grid>
+            </TabItem>
+            <TabItem Header="穴の規則">
+                <DockPanel Margin="16">
+                    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,8"
+                               Text="穴の由来ごとに、どの面（上フランジ・ウェブ・下フランジ）へ穴をあけるかを決めます。「標準」と「最小」は取り込み時に選ぶ穴あけ方式です。変更は保存後、階を開き直した時から反映されます（梁ごとの手動調整はそのまま残ります）。"/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                        <TextBlock Text="G 端の追加列と柱の最小間隔 (mm)" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="GExtraGap" Width="80" Margin="0,0,16,0"/>
+                        <Button Content="規則を初期値に戻す" Click="ResetRules_Click"/>
+                    </StackPanel>
+                    <DataGrid x:Name="Rules" CanUserSortColumns="False" MaxWidth="820" HorizontalAlignment="Left">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="穴の由来" Binding="{Binding Name}" IsReadOnly="True" Width="160"/>
+                            <DataGridCheckBoxColumn Header="標準：上F" Binding="{Binding NormalTop, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="標準：ウェブ" Binding="{Binding NormalCenter, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                            <DataGridCheckBoxColumn Header="標準：下F" Binding="{Binding NormalBottom, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="最小：上F" Binding="{Binding MinimalTop, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                            <DataGridCheckBoxColumn Header="最小：ウェブ" Binding="{Binding MinimalCenter, UpdateSourceTrigger=PropertyChanged}" Width="100"/>
+                            <DataGridCheckBoxColumn Header="最小：下F" Binding="{Binding MinimalBottom, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="解析">
+                <StackPanel Margin="16" MaxWidth="760" HorizontalAlignment="Left">
+                    <CheckBox x:Name="ExcludeDegenerate" Content="つぶれた矩形（幅や長さがほぼ 0）を梁の候補から除く（推奨）"/>
+                    <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Text="線色・描き方などの図面ごとの設定は「顧客」の設計設定で行います。自動解析で覚えた図面の特徴は style-profiles.json に保存されます。"/>
+                    <Button Content="覚えた図面の特徴を消す" HorizontalAlignment="Left" Margin="0,12,0,0" Click="ClearProfiles_Click"/>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="データベース">
+                <StackPanel Margin="16" MaxWidth="760" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <RadioButton x:Name="ModeLocal" Content="このパソコン（SQLite）" GroupName="db" Margin="0,0,20,0" Checked="Mode_Changed"/>
+                        <RadioButton x:Name="ModeRemote" Content="サーバー（SQL Server）" GroupName="db" Checked="Mode_Changed"/>
+                    </StackPanel>
+                    <Border x:Name="LocalPanel" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="データベースファイル（空欄なら既定の場所）" Foreground="{StaticResource Muted}" Margin="0,0,0,4"/>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="バックアップ" Margin="6,0,0,0" Click="Backup_Click"/>
+                                <TextBox x:Name="LocalPath"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="RemotePanel" Style="{StaticResource Card}">
+                        <Grid x:Name="RemoteGrid"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions></Grid>
+                    </Border>
+                    <WrapPanel Margin="0,12,0,0">
+                        <Button Content="接続テスト" Click="TestDb_Click"/>
+                        <Button Content="保存して接続し直す" Style="{StaticResource Primary}" Click="Reconnect_Click"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="DbState" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

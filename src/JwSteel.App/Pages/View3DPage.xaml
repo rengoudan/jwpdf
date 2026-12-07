@@ -1,0 +1,20 @@
+<UserControl x:Class="JwSteel.App.Pages.View3DPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button Content="視点を戻す" Click="Reset_Click"/>
+            <CheckBox x:Name="ShowPillars" Content="柱" IsChecked="True" VerticalAlignment="Center" Click="Option_Click"/>
+            <CheckBox x:Name="ShowBraces" Content="連結" IsChecked="True" VerticalAlignment="Center" Click="Option_Click"/>
+            <TextBlock x:Name="InfoText" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        </WrapPanel>
+        <Border BorderBrush="{StaticResource Border}" BorderThickness="1" Background="#F0F3F7" x:Name="Surface"
+                MouseDown="Surface_MouseDown" MouseMove="Surface_MouseMove" MouseUp="Surface_MouseUp" MouseWheel="Surface_MouseWheel">
+            <Viewport3D x:Name="View" ClipToBounds="True">
+                <Viewport3D.Camera>
+                    <PerspectiveCamera x:Name="Camera" FieldOfView="45" NearPlaneDistance="100" FarPlaneDistance="2000000"/>
+                </Viewport3D.Camera>
+            </Viewport3D>
+        </Border>
+    </DockPanel>
+</UserControl>

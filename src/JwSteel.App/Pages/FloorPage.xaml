@@ -1,0 +1,62 @@
+<UserControl x:Class="JwSteel.App.Pages.FloorPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:JwSteel.App.Controls">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="3*" MinWidth="300"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="2*" MinWidth="360"/>
+        </Grid.ColumnDefinitions>
+        <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <ComboBox x:Name="SheetBox" Width="170" Margin="0,0,8,0" SelectionChanged="Sheet_SelectionChanged"/>
+                <Button Content="全体表示" Click="Fit_Click"/>
+                <ToggleButton x:Name="RangeButton" Content="範囲選択" Padding="12,5" Margin="0,0,8,0" VerticalAlignment="Center" Click="Range_Click"
+                              ToolTip="ドラッグで範囲を囲んで梁を選び、Enter で工区をまとめて設定（Esc で解除・終了）"/>
+                <CheckBox x:Name="ZoneColor" Content="工区色" VerticalAlignment="Center" Margin="0,0,10,0" Click="ZoneColor_Click"
+                          ToolTip="梁を工区の色で表示し、凡例を出す"/>
+                <Button Content="梁 JW 出力" Click="BeamJww_Click"/>
+                <Button Content="表示中の図を JW 出力" Click="SheetJww_Click"/>
+                <Button Content="梁製造 CSV" Click="Csv_Click"/>
+                <Button Content="ブレース Excel" Click="BraceExcel_Click"/>
+            </WrapPanel>
+            <TextBlock x:Name="Summary" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            <Border BorderBrush="{StaticResource Border}" BorderThickness="1" Background="White">
+                <c:DrawingCanvas x:Name="Canvas"/>
+            </Border>
+        </DockPanel>
+        <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+        <DockPanel Grid.Column="2">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <Button Content="梁を開く（穴の調整）" Style="{StaticResource Primary}" Click="OpenBeam_Click"/>
+                <Button Content="工区を設定" Click="Zone_Click"/>
+                <Button Content="梁を削除" Style="{StaticResource Danger}" Click="DeleteBeam_Click"/>
+                <CheckBox x:Name="OnlyCheck" Content="要確認のみ" VerticalAlignment="Center" Margin="8,0,0,0" Click="OnlyCheck_Click"/>
+                <CheckBox x:Name="OnlyEdited" Content="調整ありのみ" VerticalAlignment="Center" Click="OnlyCheck_Click"/>
+            </WrapPanel>
+            <TextBlock DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="図の梁をクリックで選択、ダブルクリックで梁の画面を開きます。梁番号・工区・CSV はこの表で直接変更できます。工区は図の「範囲選択」で囲んでまとめて設定できます。"/>
+            <DataGrid x:Name="Beams" SelectionMode="Extended" SelectionChanged="Beams_SelectionChanged" MouseDoubleClick="Beams_DoubleClick" CellEditEnding="Beams_CellEditEnding">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="梁番号" Binding="{Binding Code}" Width="110"/>
+                    <DataGridTextColumn Header="長さ" Binding="{Binding Length}" IsReadOnly="True" Width="65"/>
+                    <DataGridTextColumn Header="向き" Binding="{Binding Direction}" IsReadOnly="True" Width="50"/>
+                    <DataGridTextColumn Header="端" Binding="{Binding Ends}" IsReadOnly="True" Width="60"/>
+                    <DataGridTextColumn Header="列" Binding="{Binding Columns}" IsReadOnly="True" Width="40"/>
+                    <DataGridTextColumn Header="工区" Binding="{Binding Zone}" Width="60"/>
+                    <DataGridCheckBoxColumn Header="CSV" Binding="{Binding ExportCsv, UpdateSourceTrigger=PropertyChanged}" Width="45"/>
+                    <DataGridTextColumn Header="状態" Binding="{Binding State}" IsReadOnly="True" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding NeedsCheck}" Value="True"><Setter Property="Foreground" Value="#C62828"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

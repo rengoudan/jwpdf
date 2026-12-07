@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>JwSteel</AssemblyName>
+    <RootNamespace>JwSteel.App</RootNamespace>
+    <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JwSteel.Core\JwSteel.Core.csproj" />
+    <ProjectReference Include="..\JwSteel.Data\JwSteel.Data.csproj" />
+    <ProjectReference Include="..\JwSteel.Jww\JwSteel.Jww.csproj" />
+    <Content Include="..\..\assets\Templates\*.*" Link="Templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
