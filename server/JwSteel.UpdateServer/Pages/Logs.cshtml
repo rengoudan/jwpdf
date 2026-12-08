@@ -1,0 +1,34 @@
+@page
+@{
+    ViewData["Title"] = "操作日志";
+}
+
+<div class="card">
+    <h1>操作日志 <span class="muted" style="font-size:14px;font-weight:400">最近 300 条</span></h1>
+    @if (Items.Count == 0)
+    {
+        <div class="empty">还没有记录。</div>
+    }
+    else
+    {
+        <table>
+            <tr><th>时间</th><th>操作人</th><th>操作</th><th>内容</th></tr>
+            @foreach (var l in Items)
+            {
+                <tr>
+                    <td style="white-space:nowrap">@Fmt.Time(l.Time)</td>
+                    <td>@l.Actor</td>
+                    <td>@l.Action</td>
+                    <td class="muted">@l.Detail</td>
+                </tr>
+            }
+        </table>
+    }
+</div>
+
+@functions {
+    public List<AuditLog> Items = new();
+
+    public async Task OnGetAsync([FromServices] Db db) =>
+        Items = await db.AuditLogs.AsNoTracking().OrderByDescending(x => x.Id).Take(300).ToListAsync();
+}

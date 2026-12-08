@@ -13,6 +13,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JwSteel.App", "src\JwSteel.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JwSteel.Verify", "tools\JwSteel.Verify\JwSteel.Verify.csproj", "{EA83F558-28AD-45A1-A6CE-7FCC997DA22D}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "server", "server", "{DAD03CFC-D5FA-AC94-41C7-9ABAB326F09E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "JwSteel.UpdateServer", "server\JwSteel.UpdateServer\JwSteel.UpdateServer.csproj", "{9CBC099D-63A3-448C-8E42-F0CBEC567490}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -83,8 +87,23 @@ Global
 		{EA83F558-28AD-45A1-A6CE-7FCC997DA22D}.Release|x64.Build.0 = Release|Any CPU
 		{EA83F558-28AD-45A1-A6CE-7FCC997DA22D}.Release|x86.ActiveCfg = Release|Any CPU
 		{EA83F558-28AD-45A1-A6CE-7FCC997DA22D}.Release|x86.Build.0 = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|x64.Build.0 = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Debug|x86.Build.0 = Debug|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|x64.ActiveCfg = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|x64.Build.0 = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|x86.ActiveCfg = Release|Any CPU
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{9CBC099D-63A3-448C-8E42-F0CBEC567490} = {DAD03CFC-D5FA-AC94-41C7-9ABAB326F09E}
 	EndGlobalSection
 EndGlobal

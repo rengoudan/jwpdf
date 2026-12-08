@@ -1,0 +1,69 @@
+@page
+@using System.Collections.Concurrent
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authentication
+@using Microsoft.AspNetCore.Authentication.Cookies
+@using Microsoft.AspNetCore.Identity
+@{
+    ViewData["Title"] = "登录";
+}
+
+<div class="card login">
+    <h1>JwSteel 发布管理</h1>
+    @if (Error != null)
+    {
+        <div class="flash error">@Error</div>
+    }
+    <form method="post">
+        <label for="userName">账号</label>
+        <input type="text" id="userName" name="userName" autocomplete="username" autofocus required />
+        <label for="password">密码</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required />
+        <div class="row end"><button class="primary">登录</button></div>
+    </form>
+</div>
+
+@functions {
+    public string? Error;
+
+    // 同一地址连续输错 8 次后，10 分钟内不再接受登录
+    private static readonly ConcurrentDictionary<string, (int Count, DateTime Since)> Failures = new();
+    private const int MaxFailures = 8;
+    private static readonly TimeSpan LockTime = TimeSpan.FromMinutes(10);
+
+    public async Task<IActionResult> OnPostAsync(string? userName, string? password, string? returnUrl,
+        [FromServices] Db db, [FromServices] IPasswordHasher<Admin> hasher)
+    {
+        string ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "-";
+        if (Failures.TryGetValue(ip, out var f) && f.Count >= MaxFailures && DateTime.UtcNow - f.Since < LockTime)
+        {
+            Error = "输错次数过多，请 10 分钟后再试。";
+            return Page();
+        }
+
+        var admin = await db.Admins.FirstOrDefaultAsync(x => x.UserName == (userName ?? "").Trim());
+        bool ok = admin != null && hasher.VerifyHashedPassword(admin, admin.PasswordHash, password ?? "") != PasswordVerificationResult.Failed;
+        if (!ok)
+        {
+            Failures.AddOrUpdate(ip, _ => (1, DateTime.UtcNow),
+                (_, old) => DateTime.UtcNow - old.Since > LockTime ? (1, DateTime.UtcNow) : (old.Count + 1, old.Since));
+            Audit.Add(db, (userName ?? "").Trim(), "登录失败", ip);
+            await db.SaveChangesAsync();
+            Error = "账号或密码不正确。";
+            return Page();
+        }
+
+        Failures.TryRemove(ip, out _);
+        Audit.Add(db, admin!.UserName, "登录", ip);
+        await db.SaveChangesAsync();
+        var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, admin.UserName) }, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl! : "/");
+    }
+
+    public async Task<IActionResult> OnPostLogoutAsync()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return Redirect("/Login");
+    }
+}

@@ -1,0 +1,153 @@
+@page "{id:int}"
+@{
+    ViewData["Title"] = "版本 " + Item.Version;
+    string? note = Request.Query["note"];
+    bool hasFull = Item.Assets.Any(a => a.Type == AssetType.Full);
+    bool hasSetup = Item.Assets.Any(a => a.Type == AssetType.Setup);
+}
+
+@if (!string.IsNullOrEmpty(note))
+{
+    <div class="flash ok">@note</div>
+}
+
+<div class="card">
+    <h1>
+        版本 @Item.Version
+        <span class="badge @Item.Status.ToString().ToLowerInvariant()">@Fmt.Status(Item.Status)</span>
+        <span class="spacer"></span>
+        <a class="btn" href="/">返回列表</a>
+    </h1>
+    <dl>
+        <dt>上传时间</dt><dd>@Fmt.Time(Item.CreatedAt)</dd>
+        <dt>发布时间</dt><dd>@Fmt.Time(Item.PublishedAt)</dd>
+        <dt>谁能看到</dt>
+        <dd>
+            @(Item.Status switch
+            {
+                ReleaseStatus.Draft => "只在后台可见，客户端看不到",
+                ReleaseStatus.Beta => "beta 通道的客户端",
+                ReleaseStatus.Stable => "所有客户端（stable 和 beta 通道）",
+                _ => "已下架，客户端看不到；已经装上这个版本的机器不受影响",
+            })
+        </dd>
+    </dl>
+    @if (!hasFull)
+    {
+        <p class="flash error">缺少完整包（-full.nupkg），不能发布。</p>
+    }
+    else if (!hasSetup)
+    {
+        <p class="hint">这个版本没有 Setup.exe：可以用于升级，但“最新安装包”的下载地址不会指向它。</p>
+    }
+    <div class="row end">
+        @if (hasFull && Item.Status is ReleaseStatus.Draft or ReleaseStatus.Withdrawn)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-to="Beta"><button class="primary">发布到 beta</button></form>
+        }
+        @if (hasFull && Item.Status != ReleaseStatus.Stable)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-to="Stable" onsubmit="return confirm('发布到 stable 后，所有客户端都会收到这个版本。继续？')">
+                <button class="@(Item.Status == ReleaseStatus.Beta ? "primary" : "")">@(Item.Status == ReleaseStatus.Beta ? "推到 stable" : "直接发布到 stable")</button>
+            </form>
+        }
+        @if (Item.Status is ReleaseStatus.Beta or ReleaseStatus.Stable)
+        {
+            <form method="post" asp-page-handler="Status" asp-route-to="Withdrawn" onsubmit="return confirm('下架后客户端不再收到这个版本。继续？')"><button class="danger">下架</button></form>
+        }
+        @if (Item.Status is ReleaseStatus.Draft or ReleaseStatus.Withdrawn)
+        {
+            <form method="post" asp-page-handler="Delete" onsubmit="return confirm('删除版本 @Item.Version 和它的全部文件，无法恢复。继续？')"><button class="danger">删除</button></form>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <h2>文件</h2>
+    <table>
+        <tr><th>类型</th><th>文件名</th><th class="num">大小</th><th class="num">下载次数</th><th>SHA-256</th></tr>
+        @foreach (var a in Item.Assets.OrderBy(a => a.Type))
+        {
+            <tr>
+                <td>@Fmt.AssetType(a.Type)</td>
+                <td class="mono">@a.FileName</td>
+                <td class="num">@Fmt.Size(a.Size)</td>
+                <td class="num">@a.Downloads</td>
+                <td class="mono muted">@a.Sha256.ToLowerInvariant()</td>
+            </tr>
+        }
+    </table>
+</div>
+
+<div class="card">
+    <h2>更新说明</h2>
+    <form method="post" asp-page-handler="Notes">
+        <textarea name="notes" placeholder="这个版本改了什么（客户端提示升级时显示）">@Item.Notes</textarea>
+        <div class="row end"><button class="primary">保存说明</button></div>
+    </form>
+</div>
+
+@functions {
+    public Release Item = new();
+
+    private static Task<Release?> FindAsync(Db db, int id) => db.Releases.Include(x => x.Assets).FirstOrDefaultAsync(x => x.Id == id);
+
+    public async Task<IActionResult> OnGetAsync(int id, [FromServices] Db db)
+    {
+        var item = await FindAsync(db, id);
+        if (item == null) return NotFound();
+        Item = item;
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostNotesAsync(int id, string? notes, [FromServices] Db db)
+    {
+        var item = await FindAsync(db, id);
+        if (item == null) return NotFound();
+        item.Notes = (notes ?? "").Trim();
+        Audit.Add(db, User.Identity!.Name!, "修改更新说明", item.Version);
+        await db.SaveChangesAsync();
+        TempData["ok"] = "更新说明已保存。";
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostStatusAsync(int id, ReleaseStatus to, [FromServices] Db db)
+    {
+        var item = await FindAsync(db, id);
+        if (item == null) return NotFound();
+        bool publish = to is ReleaseStatus.Beta or ReleaseStatus.Stable;
+        bool allowed = to switch
+        {
+            ReleaseStatus.Beta => item.Status is ReleaseStatus.Draft or ReleaseStatus.Withdrawn,
+            ReleaseStatus.Stable => item.Status != ReleaseStatus.Stable,
+            ReleaseStatus.Withdrawn => item.Status is ReleaseStatus.Beta or ReleaseStatus.Stable,
+            _ => false,
+        };
+        if (!allowed) TempData["error"] = "当前状态不能做这个操作。";
+        else if (publish && !item.Assets.Any(a => a.Type == AssetType.Full)) TempData["error"] = "缺少完整包，不能发布。";
+        else
+        {
+            Audit.Add(db, User.Identity!.Name!, "更改版本状态", $"{item.Version}: {Fmt.Status(item.Status)} → {Fmt.Status(to)}");
+            item.Status = to;
+            if (publish) item.PublishedAt ??= DateTime.UtcNow;
+            await db.SaveChangesAsync();
+            TempData["ok"] = to == ReleaseStatus.Withdrawn ? $"版本 {item.Version} 已下架。" : $"版本 {item.Version} 已发布到 {Fmt.Status(to)}。";
+        }
+        return RedirectToPage(new { id });
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id, [FromServices] Db db, [FromServices] PackageStore store)
+    {
+        var item = await FindAsync(db, id);
+        if (item == null) return NotFound();
+        if (item.Status is ReleaseStatus.Beta or ReleaseStatus.Stable)
+        {
+            TempData["error"] = "已发布的版本要先下架才能删除。";
+            return RedirectToPage(new { id });
+        }
+        Audit.Add(db, User.Identity!.Name!, "删除版本", item.Version);
+        await store.DeleteAsync(item);
+        TempData["ok"] = $"版本 {item.Version} 已删除。";
+        return Redirect("/");
+    }
+}

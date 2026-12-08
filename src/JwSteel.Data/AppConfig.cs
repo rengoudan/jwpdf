@@ -105,6 +105,24 @@ public sealed class DatabaseConfig
     public DatabaseConfig Clone() => (DatabaseConfig)MemberwiseClone();
 }
 
+/// <summary>更新と端末の登録（配布の管理サーバーとのやりとり）</summary>
+public sealed class UpdateConfig
+{
+    public const string ChannelStable = "stable";
+    public const string ChannelBeta = "beta";
+
+    /// <summary>受け取る更新の種類（stable = 安定版、beta = 先行版）</summary>
+    public string Channel { get; set; } = ChannelStable;
+    /// <summary>最後にサーバーへ確かめた時の結果。false ならこの端末は停止されている（つながらない時はこの値に従う）</summary>
+    public bool Enabled { get; set; } = true;
+    /// <summary>停止されている時にサーバーから届いた案内</summary>
+    public string DisabledMessage { get; set; } = "";
+    /// <summary>最後に表示したお知らせ（同じものを何度も出さない）</summary>
+    public string LastNotice { get; set; } = "";
+    /// <summary>Windows の端末 ID を読めない時に使う、この設定ファイルだけの ID</summary>
+    public string? FallbackMachineId { get; set; }
+}
+
 /// <summary>アプリ全体の設定（appconfig.json）</summary>
 public sealed class AppConfig
 {
@@ -113,6 +131,7 @@ public sealed class AppConfig
     public HoleRuleConfig HoleRules { get; set; } = new();
     public UiConfig Ui { get; set; } = new();
     public DatabaseConfig Database { get; set; } = new();
+    public UpdateConfig Update { get; set; } = new();
 
     /// <summary>解析の設定の土台（色は顧客設定または自動解析で上書きする）</summary>
     public AnalysisOptions BuildOptions()

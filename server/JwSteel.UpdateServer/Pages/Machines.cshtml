@@ -1,0 +1,104 @@
+@page
+@{
+    ViewData["Title"] = "机器";
+}
+
+<div class="card">
+    <h1>机器 <span class="muted" style="font-size:14px;font-weight:400">共 @Total 台</span></h1>
+    <form method="get" class="filters">
+        <input type="search" name="q" value="@Q" placeholder="机器码 / 电脑名 / 备注" />
+        <select name="state">
+            <option value="">全部状态</option>
+            <option value="on" selected="@(State == "on")">启用</option>
+            <option value="off" selected="@(State == "off")">停用</option>
+        </select>
+        <button>筛选</button>
+    </form>
+    @if (Items.Count == 0)
+    {
+        <div class="empty">没有符合条件的机器。客户端第一次联网启动后会自动登记到这里。</div>
+    }
+    else
+    {
+        <table>
+            <tr><th>状态</th><th>机器码</th><th>电脑名</th><th>备注</th><th>版本</th><th>最后联网</th><th>首次登记</th><th>IP</th><th></th></tr>
+            @foreach (var m in Items)
+            {
+                <tr>
+                    <td><span class="badge @(m.Enabled ? "on" : "off")">@(m.Enabled ? "启用" : "停用")</span></td>
+                    <td class="mono">@m.Code</td>
+                    <td>@m.HostName</td>
+                    <td>
+                        <form method="post" asp-page-handler="Remark" asp-route-id="@m.Id" asp-route-q="@Q" asp-route-state="@State" asp-route-p="@P" class="inline-edit">
+                            <input type="text" name="remark" value="@m.Remark" maxlength="100" placeholder="客户名等" />
+                            <button class="small">保存</button>
+                        </form>
+                    </td>
+                    <td>@m.AppVersion <span class="muted">@(m.Channel == Channels.Beta ? "beta" : "")</span></td>
+                    <td>@Fmt.Time(m.LastSeen)</td>
+                    <td>@Fmt.Time(m.FirstSeen)</td>
+                    <td class="muted">@m.LastIp</td>
+                    <td class="actions">
+                        <form method="post" asp-page-handler="Toggle" asp-route-id="@m.Id" asp-route-enable="@(!m.Enabled)" asp-route-q="@Q" asp-route-state="@State" asp-route-p="@P"
+                              onsubmit="return @(m.Enabled ? "confirm('停用后这台机器下次联网时将无法使用软件。继续？')" : "true")">
+                            <button class="small @(m.Enabled ? "danger" : "")">@(m.Enabled ? "停用" : "启用")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </table>
+        <div class="pager">
+            @if (P > 1)
+            {
+                <a asp-page="/Machines" asp-route-q="@Q" asp-route-state="@State" asp-route-p="@(P - 1)">上一页</a>
+            }
+            <span>第 @P / @Pages 页</span>
+            @if (P < Pages)
+            {
+                <a asp-page="/Machines" asp-route-q="@Q" asp-route-state="@State" asp-route-p="@(P + 1)">下一页</a>
+            }
+        </div>
+    }
+</div>
+
+@functions {
+    private const int PageSize = 50;
+    public List<Machine> Items = new();
+    public string Q = "", State = "";
+    public int P = 1, Pages = 1, Total;
+
+    public async Task OnGetAsync(string? q, string? state, int p, [FromServices] Db db)
+    {
+        Q = (q ?? "").Trim();
+        State = state is "on" or "off" ? state : "";
+        var query = db.Machines.AsNoTracking();
+        if (Q != "") query = query.Where(x => x.Code.Contains(Q) || x.HostName.Contains(Q) || x.Remark.Contains(Q));
+        if (State != "") query = query.Where(x => x.Enabled == (State == "on"));
+        Total = await query.CountAsync();
+        Pages = Math.Max(1, (Total + PageSize - 1) / PageSize);
+        P = Math.Clamp(p, 1, Pages);
+        Items = await query.OrderByDescending(x => x.LastSeen).Skip((P - 1) * PageSize).Take(PageSize).ToListAsync();
+    }
+
+    public async Task<IActionResult> OnPostToggleAsync(int id, bool enable, string? q, string? state, int p, [FromServices] Db db)
+    {
+        var machine = await db.Machines.FindAsync(id);
+        if (machine == null) return NotFound();
+        machine.Enabled = enable;
+        Audit.Add(db, User.Identity!.Name!, enable ? "启用机器" : "停用机器", $"{machine.Code} {machine.HostName} {machine.Remark}".Trim());
+        await db.SaveChangesAsync();
+        TempData["ok"] = $"机器 {machine.Code} 已{(enable ? "启用" : "停用")}。";
+        return RedirectToPage(new { q, state, p });
+    }
+
+    public async Task<IActionResult> OnPostRemarkAsync(int id, string? remark, string? q, string? state, int p, [FromServices] Db db)
+    {
+        var machine = await db.Machines.FindAsync(id);
+        if (machine == null) return NotFound();
+        remark = (remark ?? "").Trim();
+        machine.Remark = remark.Length > 100 ? remark[..100] : remark;
+        await db.SaveChangesAsync();
+        TempData["ok"] = "备注已保存。";
+        return RedirectToPage(new { q, state, p });
+    }
+}

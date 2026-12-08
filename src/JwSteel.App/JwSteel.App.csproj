@@ -8,7 +8,16 @@
     <AssemblyName>JwSteel</AssemblyName>
     <RootNamespace>JwSteel.App</RootNamespace>
     <SatelliteResourceLanguages>ja</SatelliteResourceLanguages>
+    <!-- 更新（Velopack）の処理を最初に呼ぶため、Main を自分で書く（Program.cs） -->
+    <StartupObject>JwSteel.App.Program</StartupObject>
+    <!-- 配布の管理サーバー。空なら更新の確認も端末の登録もしない（開発中のビルド）。配布時は -p:UpdateServerUrl=https://… で渡す -->
+    <UpdateServerUrl Condition="'$(UpdateServerUrl)' == ''"></UpdateServerUrl>
   </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <AssemblyMetadata Include="UpdateServerUrl" Value="$(UpdateServerUrl)" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\JwSteel.Core\JwSteel.Core.csproj" />
     <ProjectReference Include="..\JwSteel.Data\JwSteel.Data.csproj" />
@@ -17,5 +26,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 </Project>

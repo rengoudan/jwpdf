@@ -1,0 +1,29 @@
+@page
+@inject UpdateOptions Options
+@{
+    ViewData["Title"] = "上传新版本";
+    string? error = Request.Query["error"];
+}
+
+<div class="card narrow">
+    <h1>上传新版本</h1>
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="flash error">@error</div>
+    }
+    <form method="post" action="/admin/upload" enctype="multipart/form-data" asp-antiforgery="true" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='正在上传…'">
+        <label for="files">更新包文件</label>
+        <input type="file" id="files" name="files" multiple required accept=".nupkg,.exe" />
+        <p class="hint">
+            选择 <span class="mono">vpk pack</span> 输出目录里的完整包（<span class="mono">-full.nupkg</span>）、增量包（<span class="mono">-delta.nupkg</span>）和 <span class="mono">Setup.exe</span>，可以一次多选。
+            包 ID 必须是 <span class="mono">@Options.PackageId</span>，版本号从包里读取。单次上传上限 @Options.MaxUploadMegabytes MB。
+        </p>
+        <label for="version">版本号（只上传 Setup.exe 时填写）</label>
+        <input type="text" id="version" name="version" placeholder="例如 1.2.0" />
+        <p class="hint">上传后是草稿状态，客户端看不到；在版本页面里发布。</p>
+        <div class="row end">
+            <button class="primary">上传</button>
+            <a class="btn" href="/">取消</a>
+        </div>
+    </form>
+</div>

@@ -21,7 +21,7 @@ public static class Dialogs
         var w = new Fluent.FluentWindow
         {
             Title = title, Content = grid, ExtendsContentIntoTitleBar = true, WindowBackdropType = Fluent.WindowBackdropType.Mica,
-            WindowCornerPreference = Fluent.WindowCornerPreference.Round, ShowInTaskbar = false, MinWidth = 0, MinHeight = 0,
+            WindowCornerPreference = Fluent.WindowCornerPreference.Round, ShowInTaskbar = owner is not { IsLoaded: true }, MinWidth = 0, MinHeight = 0,
             ResizeMode = resizable ? ResizeMode.CanResize : ResizeMode.NoResize,
             WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
         };

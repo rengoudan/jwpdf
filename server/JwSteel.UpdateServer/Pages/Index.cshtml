@@ -1,0 +1,60 @@
+@page
+@{
+    ViewData["Title"] = "版本";
+}
+
+<div class="stats">
+    <div class="stat"><b>@(LatestStable ?? "—")</b><span>stable 最新版本</span></div>
+    <div class="stat"><b>@(LatestBeta ?? "—")</b><span>beta 最新版本</span></div>
+    <div class="stat"><b>@MachineTotal</b><span>已登记的机器</span></div>
+    <div class="stat"><b>@MachineActive</b><span>近 30 天在用</span></div>
+    <div class="stat"><b>@MachineDisabled</b><span>已停用</span></div>
+</div>
+
+<div class="card">
+    <h1>版本 <span class="spacer"></span><a class="btn primary" href="/Upload">上传新版本</a></h1>
+    @if (Releases.Count == 0)
+    {
+        <div class="empty">还没有版本。先上传 vpk pack 生成的 .nupkg 和 Setup.exe。</div>
+    }
+    else
+    {
+        <table>
+            <tr><th>版本号</th><th>状态</th><th>文件</th><th class="num">下载次数</th><th class="num">在用机器</th><th>上传时间</th><th>发布时间</th></tr>
+            @foreach (var r in Releases)
+            {
+                <tr>
+                    <td><a href="/Release/@r.Id"><b>@r.Version</b></a></td>
+                    <td><span class="badge @r.Status.ToString().ToLowerInvariant()">@Fmt.Status(r.Status)</span></td>
+                    <td class="muted">@string.Join("、", r.Assets.OrderBy(a => a.Type).Select(a => $"{Fmt.AssetType(a.Type)} {Fmt.Size(a.Size)}"))</td>
+                    <td class="num">@r.Assets.Sum(a => a.Downloads)</td>
+                    <td class="num">@InUse.GetValueOrDefault(r.Version)</td>
+                    <td>@Fmt.Time(r.CreatedAt)</td>
+                    <td>@Fmt.Time(r.PublishedAt)</td>
+                </tr>
+            }
+        </table>
+    }
+</div>
+
+@functions {
+    public List<Release> Releases = new();
+    public Dictionary<string, int> InUse = new();
+    public string? LatestStable, LatestBeta;
+    public int MachineTotal, MachineActive, MachineDisabled;
+
+    public async Task OnGetAsync([FromServices] Db db)
+    {
+        var all = await db.Releases.AsNoTracking().Include(x => x.Assets).ToListAsync();
+        Releases = all.OrderByDescending(x => x.Version, SemVer.Comparer).ToList();
+        LatestStable = Releases.FirstOrDefault(x => x.Status == ReleaseStatus.Stable)?.Version;
+        LatestBeta = Releases.FirstOrDefault(x => x.Status is ReleaseStatus.Beta or ReleaseStatus.Stable)?.Version;
+
+        var since = DateTime.UtcNow.AddDays(-30);
+        MachineTotal = await db.Machines.CountAsync();
+        MachineDisabled = await db.Machines.CountAsync(x => !x.Enabled);
+        var active = await db.Machines.AsNoTracking().Where(x => x.LastSeen >= since).Select(x => x.AppVersion).ToListAsync();
+        MachineActive = active.Count;
+        InUse = active.GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
+    }
+}

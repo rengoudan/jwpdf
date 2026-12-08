@@ -1,0 +1,40 @@
+@page
+@using Microsoft.AspNetCore.Identity
+@{
+    ViewData["Title"] = "修改密码";
+}
+
+<div class="card narrow">
+    <h1>修改密码</h1>
+    <form method="post">
+        <label for="current">当前密码</label>
+        <input type="password" id="current" name="current" autocomplete="current-password" required />
+        <label for="next">新密码（至少 8 位）</label>
+        <input type="password" id="next" name="next" autocomplete="new-password" minlength="8" required />
+        <label for="confirm">再输入一次新密码</label>
+        <input type="password" id="confirm" name="confirm" autocomplete="new-password" minlength="8" required />
+        <div class="row end"><button class="primary">保存</button></div>
+    </form>
+</div>
+
+@functions {
+    public async Task<IActionResult> OnPostAsync(string? current, string? next, string? confirm, [FromServices] Db db, [FromServices] IPasswordHasher<Admin> hasher)
+    {
+        var admin = await db.Admins.FirstOrDefaultAsync(x => x.UserName == User.Identity!.Name);
+        if (admin == null) return Redirect("/Login");
+        if (hasher.VerifyHashedPassword(admin, admin.PasswordHash, current ?? "") == PasswordVerificationResult.Failed)
+            TempData["error"] = "当前密码不正确。";
+        else if ((next ?? "").Length < 8)
+            TempData["error"] = "新密码至少 8 位。";
+        else if (next != confirm)
+            TempData["error"] = "两次输入的新密码不一致。";
+        else
+        {
+            admin.PasswordHash = hasher.HashPassword(admin, next!);
+            Audit.Add(db, admin.UserName, "修改密码");
+            await db.SaveChangesAsync();
+            TempData["ok"] = "密码已修改。";
+        }
+        return RedirectToPage();
+    }
+}

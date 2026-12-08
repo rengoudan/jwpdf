@@ -33,6 +33,25 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             if (WindowState == WindowState.Normal) { ui.WindowWidth = Width; ui.WindowHeight = Height; }
         };
+        Updater.Changed += ShowUpdateButton;
+        Closed += (_, _) => Updater.Changed -= ShowUpdateButton;
+    }
+
+    private void ShowUpdateButton()
+    {
+        bool ready = Updater.State == UpdateState.Ready;
+        UpdateButton.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
+        if (ready) UpdateButton.Content = $"バージョン {Updater.NewVersion} に更新して再起動";
+    }
+
+    private void Update_Click(object sender, RoutedEventArgs e) => AskRestartForUpdate();
+
+    /// <summary>ダウンロード済みの版に入れ替えて起動し直す（確認してから）。</summary>
+    public static void AskRestartForUpdate()
+    {
+        if (Updater.State != UpdateState.Ready) return;
+        string notes = string.IsNullOrWhiteSpace(Updater.Notes) ? "" : "\n\n更新内容:\n" + Updater.Notes.Trim();
+        if (Ui.Confirm($"バージョン {Updater.NewVersion} に更新して、JwSteel を起動し直します。よろしいですか？{notes}", "更新")) Updater.RestartNow();
     }
 
     /// <summary>起動時：DB につながっていれば工事一覧、だめなら設定画面を出す。</summary>

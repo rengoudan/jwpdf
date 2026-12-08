@@ -485,3 +485,12 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# 发布管理平台的数据（数据库、更新包、登录密钥）
+server/JwSteel.UpdateServer/data/
+
+# tools/release.ps1 の出力
+/artifacts/
+
+# tools/release.ps1 の出力
+/artifacts/

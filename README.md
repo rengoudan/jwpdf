@@ -12,6 +12,7 @@ JW_CAD の伏図（.jww）から鉄骨梁の加工データ（穴あけ CSV・�
 | `src/JwSteel.Data` | EF Core（SQLite / SQL Server）、設定・ログ、予算、Excel 出力（ClosedXML） |
 | `src/JwSteel.App` | WPF の画面（実行ファイル `JwSteel.exe`） |
 | `tools/JwSteel.Verify` | 確認用のコマンド（解析結果の比較、DB の往復、図面出力） |
+| `server/JwSteel.UpdateServer` | 配布の管理（版・更新パッケージのアップロード、更新フィード、端末の停止／再開）。ASP.NET Core + SQLite。詳細は同フォルダの README |
 | `assets/Templates` | jww / xlsx のテンプレート（ビルド時に `Templates` へコピー） |
 
 ## ビルドと実行
@@ -22,6 +23,22 @@ dotnet run --project src/JwSteel.App
 ```
 
 データは `%LocalAppData%\JwSteel`（`jwsteel.db`・`appconfig.json`・`logs`）に保存する。
+
+## 配布と更新
+
+インストーラーと更新は [Velopack](https://velopack.io/) で作る。利用者のパソコンには `%LocalAppData%\JwSteelApp` に入り（管理者権限は不要）、データは今までどおり `%LocalAppData%\JwSteel` に残る。
+
+```powershell
+# 発行 → 完全パッケージ・差分パッケージ・Setup.exe を作る → 管理サーバーへ下書きとしてアップロード
+toolselease.ps1 -Version 1.2.0 -ServerUrl https://（管理サーバー） -Upload -Token （アップロード用トークン）
+```
+
+- 管理サーバー（`server/JwSteel.UpdateServer`）で下書きを beta → stable の順に公開する。
+- `-ServerUrl` は実行ファイルに埋め込まれる。指定しないビルド（`dotnet run` など）は、更新の確認も端末の登録もしない。
+- アプリは起動時と 6 時間ごとに端末コードを管理サーバーへ送り、新しい版があればダウンロードする。入れ替えは終了時、または画面下の「更新して再起動」。
+- 管理サーバーで停止された端末は起動できない。つながらない時は最後に確かめた結果に従う。
+- 版の番号・端末コード・受け取る更新（安定版／先行版）は「設定 → バージョン」。
+- 環境変数 `JWSTEEL_DATA` にフォルダを指定すると、データの場所を変えられる（普段のデータに触れずにインストールや更新を試す時に使う）。
 
 ## 使い方の流れ
 

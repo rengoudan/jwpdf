@@ -1,0 +1,63 @@
+@page
+@{
+    ViewData["Title"] = "升级策略";
+}
+
+<form method="post">
+    <div class="card">
+        <h1>升级策略</h1>
+        <div class="row" style="align-items:flex-start">
+            <div style="flex:1;min-width:280px">
+                <h2>stable 通道</h2>
+                <label for="minStable">最低支持版本</label>
+                <input type="text" id="minStable" name="minStable" value="@Get(Policy.MinKey(Channels.Stable))" placeholder="留空表示不强制升级" />
+                <label for="noticeStable">公告</label>
+                <textarea id="noticeStable" name="noticeStable" placeholder="留空表示没有公告">@Get(Policy.NoticeKey(Channels.Stable))</textarea>
+            </div>
+            <div style="flex:1;min-width:280px">
+                <h2>beta 通道</h2>
+                <label for="minBeta">最低支持版本</label>
+                <input type="text" id="minBeta" name="minBeta" value="@Get(Policy.MinKey(Channels.Beta))" placeholder="留空表示不强制升级" />
+                <label for="noticeBeta">公告</label>
+                <textarea id="noticeBeta" name="noticeBeta" placeholder="留空表示没有公告">@Get(Policy.NoticeKey(Channels.Beta))</textarea>
+            </div>
+        </div>
+        <p class="hint">低于“最低支持版本”的客户端启动后必须升级才能继续使用。公告在客户端启动时显示。</p>
+    </div>
+    <div class="card">
+        <h2>机器停用时的提示</h2>
+        <textarea name="disabledMessage" placeholder="留空则客户端显示默认的提示">@Get(Policy.DisabledMessageKey)</textarea>
+        <p class="hint">机器被停用后，客户端启动时显示这段文字（例如联系方式）。客户端界面是日语，请按客户的语言填写。</p>
+        <div class="row end"><button class="primary">保存</button></div>
+    </div>
+</form>
+
+@functions {
+    public Dictionary<string, string> Values = new();
+    public string Get(string key) => Values.GetValueOrDefault(key, "");
+
+    public async Task OnGetAsync([FromServices] Db db) => Values = await Policy.LoadAsync(db);
+
+    public async Task<IActionResult> OnPostAsync(string? minStable, string? minBeta, string? noticeStable, string? noticeBeta, string? disabledMessage, [FromServices] Db db)
+    {
+        minStable = (minStable ?? "").Trim();
+        minBeta = (minBeta ?? "").Trim();
+        foreach (string v in new[] { minStable, minBeta })
+        {
+            if (v != "" && !SemVer.IsValid(v))
+            {
+                TempData["error"] = $"版本号 {v} 不合规（应为 1.2.3 这样的形式）。没有保存。";
+                return RedirectToPage();
+            }
+        }
+        await Policy.SetAsync(db, Policy.MinKey(Channels.Stable), minStable);
+        await Policy.SetAsync(db, Policy.MinKey(Channels.Beta), minBeta);
+        await Policy.SetAsync(db, Policy.NoticeKey(Channels.Stable), noticeStable?.Trim());
+        await Policy.SetAsync(db, Policy.NoticeKey(Channels.Beta), noticeBeta?.Trim());
+        await Policy.SetAsync(db, Policy.DisabledMessageKey, disabledMessage?.Trim());
+        Audit.Add(db, User.Identity!.Name!, "修改升级策略", $"stable 最低 {(minStable == "" ? "无" : minStable)}，beta 最低 {(minBeta == "" ? "无" : minBeta)}");
+        await db.SaveChangesAsync();
+        TempData["ok"] = "升级策略已保存。";
+        return RedirectToPage();
+    }
+}

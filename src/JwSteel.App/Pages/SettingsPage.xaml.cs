@@ -45,8 +45,56 @@ public partial class SettingsPage : UserControl
         AddRow(RemoteGrid, "パスワード", _password, null);
         AddRow(RemoteGrid, "接続タイムアウト (秒)", _timeout, null);
         AddRow(RemoteGrid, "", _trust, null);
+        ChannelBox.ItemsSource = new[]
+        {
+            new Choice<string>(UpdateConfig.ChannelStable, "安定版"),
+            new Choice<string>(UpdateConfig.ChannelBeta, "先行版（新しい版を早く受け取る。不具合が残っていることがあります）"),
+        };
         Show();
+        Updater.Changed += ShowUpdate;
+        Unloaded += (_, _) => Updater.Changed -= ShowUpdate;
     }
+
+    private bool _showing;
+
+    private void ShowUpdate()
+    {
+        VersionText.Text = "JwSteel バージョン " + AppInfo.Version;
+        MachineCodeText.Text = AppInfo.MachineCode;
+        _showing = true;
+        ChannelBox.SelectedIndex = Services.Config.Update.Channel == UpdateConfig.ChannelBeta ? 1 : 0;
+        _showing = false;
+        bool busy = Updater.State is UpdateState.Checking or UpdateState.Downloading;
+        ChannelBox.IsEnabled = CheckUpdateButton.IsEnabled = !busy;
+        ApplyUpdateButton.Visibility = Updater.State == UpdateState.Ready ? Visibility.Visible : Visibility.Collapsed;
+        UpdateStateText.Text = Updater.Message;
+        UpdateNotesText.Text = Updater.State is UpdateState.Downloading or UpdateState.Ready && !string.IsNullOrWhiteSpace(Updater.Notes)
+            ? "更新内容:\n" + Updater.Notes.Trim() : "";
+    }
+
+    private void CopyMachineCode_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Clipboard.SetText(AppInfo.MachineCode);
+            Ui.Status("端末コードをコピーしました。");
+        }
+        catch (Exception ex) { Ui.Error("コピーできませんでした。", ex); }
+    }
+
+    /// <summary>受け取る更新の種類は、選んだ時点で保存する（下の「設定を保存」を待たない）。</summary>
+    private void Channel_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_showing || ChannelBox.SelectedItem is not Choice<string> choice || choice.Value == Services.Config.Update.Channel) return;
+        Services.Config.Update.Channel = choice.Value;
+        AppConfigStore.Save();
+        Updater.Reset();
+        Ui.Status($"受け取る更新を「{(choice.Value == UpdateConfig.ChannelBeta ? "先行版" : "安定版")}」にしました。");
+    }
+
+    private void CheckUpdate_Click(object sender, RoutedEventArgs e) => _ = Updater.CheckAsync();
+
+    private void ApplyUpdate_Click(object sender, RoutedEventArgs e) => MainWindow.AskRestartForUpdate();
 
     private static void AddRow(Grid grid, string label, FrameworkElement control, string? hint)
     {
@@ -94,6 +142,7 @@ public partial class SettingsPage : UserControl
         UpdateMode();
         PathText.Text = "設定ファイル: " + AppPaths.ConfigFile;
         DbState.Text = Services.Database == null ? "未接続" : "接続中: " + Services.Database.Description;
+        ShowUpdate();
     }
 
     private void ShowRules(HoleFaceRules rules)

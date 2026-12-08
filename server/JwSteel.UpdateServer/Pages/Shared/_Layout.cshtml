@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · JwSteel 发布管理</title>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    string path = Context.Request.Path.Value ?? "/";
+    string On(params string[] prefixes) => prefixes.Any(p => p == "/" ? path == "/" : path.StartsWith(p, StringComparison.OrdinalIgnoreCase)) ? "on" : "";
+    <header>
+        <a class="brand" href="/">JwSteel 发布管理</a>
+        <nav>
+            <a class="@On("/", "/Release", "/Upload")" href="/">版本</a>
+            <a class="@On("/Machines")" href="/Machines">机器</a>
+            <a class="@On("/Policy")" href="/Policy">升级策略</a>
+            <a class="@On("/Tokens")" href="/Tokens">上传令牌</a>
+            <a class="@On("/Logs")" href="/Logs">操作日志</a>
+        </nav>
+        <div class="user">
+            <a class="@On("/Account")" href="/Account">@User.Identity.Name</a>
+            <form method="post" action="/Login?handler=Logout" asp-antiforgery="true"><button class="link">退出</button></form>
+        </div>
+    </header>
+}
+<main>
+    @if (TempData["ok"] is string ok)
+    {
+        <div class="flash ok">@ok</div>
+    }
+    @if (TempData["error"] is string error)
+    {
+        <div class="flash error">@error</div>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

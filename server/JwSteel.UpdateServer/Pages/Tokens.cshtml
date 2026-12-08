@@ -1,0 +1,72 @@
+@page
+@{
+    ViewData["Title"] = "上传令牌";
+}
+
+@if (TempData["token"] is string created)
+{
+    <div class="token">
+        新令牌（只显示这一次，请立即保存）：<br />
+        <span class="mono">@created</span>
+    </div>
+}
+
+<div class="card">
+    <h1>上传令牌</h1>
+    <p class="hint" style="margin-bottom:14px">发布脚本用令牌上传更新包（<span class="mono">POST /api/admin/releases</span>，请求头 <span class="mono">Authorization: Bearer 令牌</span>）。令牌只能上传，上传后的版本是草稿，发布仍要在后台操作。</p>
+    @if (Items.Count > 0)
+    {
+        <table>
+            <tr><th>名称</th><th>状态</th><th>创建时间</th><th>最后使用</th><th></th></tr>
+            @foreach (var t in Items)
+            {
+                <tr>
+                    <td>@t.Name</td>
+                    <td><span class="badge @(t.Revoked ? "off" : "on")">@(t.Revoked ? "已吊销" : "有效")</span></td>
+                    <td>@Fmt.Time(t.CreatedAt)</td>
+                    <td>@Fmt.Time(t.LastUsedAt)</td>
+                    <td class="actions">
+                        @if (!t.Revoked)
+                        {
+                            <form method="post" asp-page-handler="Revoke" asp-route-id="@t.Id" onsubmit="return confirm('吊销后这个令牌立即失效，无法恢复。继续？')"><button class="small danger">吊销</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+        </table>
+    }
+    <form method="post" asp-page-handler="Create" class="row end">
+        <input type="text" name="name" placeholder="令牌名称，例如 发布脚本" maxlength="50" required style="max-width:280px" />
+        <button class="primary">新建令牌</button>
+    </form>
+</div>
+
+@functions {
+    public List<ApiToken> Items = new();
+
+    public async Task OnGetAsync([FromServices] Db db) =>
+        Items = await db.ApiTokens.AsNoTracking().OrderByDescending(x => x.Id).ToListAsync();
+
+    public async Task<IActionResult> OnPostCreateAsync(string? name, [FromServices] Db db)
+    {
+        name = (name ?? "").Trim();
+        if (name == "") { TempData["error"] = "请填写令牌名称。"; return RedirectToPage(); }
+        string token = Tokens.Create();
+        db.ApiTokens.Add(new ApiToken { Name = name.Length > 50 ? name[..50] : name, TokenHash = Tokens.Hash(token), CreatedAt = DateTime.UtcNow });
+        Audit.Add(db, User.Identity!.Name!, "新建上传令牌", name);
+        await db.SaveChangesAsync();
+        TempData["token"] = token;
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostRevokeAsync(int id, [FromServices] Db db)
+    {
+        var token = await db.ApiTokens.FindAsync(id);
+        if (token == null) return NotFound();
+        token.Revoked = true;
+        Audit.Add(db, User.Identity!.Name!, "吊销上传令牌", token.Name);
+        await db.SaveChangesAsync();
+        TempData["ok"] = $"令牌“{token.Name}”已吊销。";
+        return RedirectToPage();
+    }
+}
